@@ -66,6 +66,7 @@ model Post {
   latitude Float?
   longitude Float?
   weekdays Int[] @default([])
+  weekdayLocations Json?
   scheduleType String @default("WEEKLY")
   startDate String? @db.VarChar(10)
   finishDate String? @db.VarChar(10)

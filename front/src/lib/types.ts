@@ -5,6 +5,12 @@ export const categories = {
 } as const;
 export type Category = keyof typeof categories;
 export const weekdayLabels = ["월", "화", "수", "목", "금", "토", "일"];
+export type WeekdayLocation = {
+  mapX: number | null;
+  mapY: number | null;
+  latitude: number | null;
+  longitude: number | null;
+};
 export const seasonLabels: Record<string, string> = {
   SPRING: "봄",
   SUMMER: "여름",
@@ -48,6 +54,7 @@ export type Post = {
   noticeEndDate?: string | null;
   noticeKind?: "SHORT" | "ROUTINE" | null;
   weekdays: number[];
+  weekdayLocations?: Record<string, WeekdayLocation>;
   seasons: string[];
   arrivalTime: string | null;
   departureTime: string | null;
@@ -114,6 +121,7 @@ export type PostInput = {
   noticeEndDate?: string | null;
   noticeKind?: "SHORT" | "ROUTINE" | null;
   weekdays: number[];
+  weekdayLocations?: Record<string, WeekdayLocation>;
   seasons: string[];
   arrivalTime: string | null;
   departureTime: string | null;

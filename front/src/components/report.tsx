@@ -2,7 +2,12 @@
 import { useState, useRef, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useVillage, request } from "./store";
-import { categories, type Post, type PostInput } from "@/lib/types";
+import {
+  categories,
+  type Post,
+  type PostInput,
+  type WeekdayLocation,
+} from "@/lib/types";
 import { type MapPoint } from "./kakao-map";
 import { LifeReportFields } from "./report-life-fields";
 import { NoticeReportFields } from "./report-notice-fields";
@@ -45,6 +50,10 @@ export function Report({
         : null,
     ),
     [error, setError] = useState("");
+  const [weekdays, setWeekdays] = useState(post?.weekdays ?? []);
+  const [weekdayLocations, setWeekdayLocations] = useState<
+    Record<string, WeekdayLocation>
+  >(post?.weekdayLocations ?? {});
   const [category, setCategory] = useState<PostInput["category"]>(
     post?.category ?? "FOOD",
   );
@@ -112,10 +121,14 @@ export function Report({
           "WEEKLY") as PostInput["scheduleType"],
         noticeStartDate: String(fields.get("noticeStartDate") || "") || null,
         noticeEndDate: String(fields.get("noticeEndDate") || "") || null,
-        noticeKind: category === "NOTICE" ? fields.get("noticeKind") as "SHORT" | "ROUTINE" : null,
+        noticeKind:
+          category === "NOTICE"
+            ? (fields.get("noticeKind") as "SHORT" | "ROUTINE")
+            : null,
         startDate: String(fields.get("startDate") || "") || null,
         finishDate: String(fields.get("finishDate") || "") || null,
-        weekdays: fields.getAll("weekdays").map(Number),
+        weekdays,
+        weekdayLocations,
         seasons: fields.getAll("seasons").map(String),
         arrivalTime: String(fields.get("arrivalTime") || "") || null,
         departureTime: String(fields.get("departureTime") || "") || null,
@@ -334,6 +347,11 @@ export function Report({
               onPointChange={setPoint}
               geo={geo}
               onGeoChange={setGeo}
+              category={category}
+              weekdays={weekdays}
+              onWeekdaysChange={setWeekdays}
+              weekdayLocations={weekdayLocations}
+              onWeekdayLocationsChange={setWeekdayLocations}
             />
           </fieldset>
           {post && (

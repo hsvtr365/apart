@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { Post, Notice } from "./types";
 import { todayContext } from "./map-filter";
 import { presenceOccurrence } from "./presence";
+import type { WeekdayLocation } from "./types";
 const include = {
   images: { orderBy: { position: "asc" as const } },
   author: { select: { id: true, nickname: true, building: true } },
@@ -87,52 +88,61 @@ export async function getPosts(
           occurrences.get(p.id),
       )
       .sort((a, b) => b.observedAt.getTime() - a.observedAt.getTime())[0];
+  const { weekday } = todayContext();
   return {
     nextCursor: more ? page.at(-1)!.id : null,
-    posts: page.map((p) => ({
-      id: p.id,
-      hidden: p.hidden,
-      adminDeleted: p.adminDeleted,
-      userDeleted: p.userDeleted,
-      title: p.title,
-      body: p.body,
-      category: p.category,
-      mapX: p.mapX,
-      mapY: p.mapY,
-      latitude: p.latitude,
-      longitude: p.longitude,
-      imageUrl: p.images[0]?.url ?? null,
-      imageUrls: p.images.map((image) => image.url),
-      scheduleType: p.scheduleType as "WEEKLY" | "ONCE",
-      startDate: p.startDate,
-      finishDate: p.finishDate,
-      noticeStartDate: p.noticeStartDate,
-      noticeEndDate: p.noticeEndDate,
-      noticeKind: p.noticeKind as "SHORT" | "ROUTINE" | null,
-      weekdays: p.weekdays,
-      seasons: p.seasons,
-      arrivalTime: p.arrivalTime,
-      departureTime: p.departureTime,
-      createdAt: p.createdAt.toISOString(),
-      updatedAt: p.updatedAt.toISOString(),
-      authorId: p.authorId,
-      author: p.author.nickname,
-      authorBuilding: p.author.building,
-      likes: p._count.likes,
-      liked: likes.some((l) => l.postId === p.id),
-      commentCount: p._count.comments,
-      comments: [],
-      presenceConfirmed: confirmed.has(p.id),
-      presenceOccurrence: occurrences.get(p.id),
-      lastPresenceReport: reports(p)[0]
-        ? {
-            state: reports(p)[0].state,
-            observedAt: reports(p)[0].observedAt.toISOString(),
-          }
-        : null,
-      presence: latest(p)?.state ?? null,
-      observedAt: latest(p)?.observedAt.toISOString() ?? null,
-    })),
+    posts: page.map((p) => {
+      const weekdayLocations = (p.weekdayLocations ?? {}) as Record<
+        string,
+        WeekdayLocation
+      >;
+      const location = weekdayLocations[String(weekday)];
+      return {
+        id: p.id,
+        hidden: p.hidden,
+        adminDeleted: p.adminDeleted,
+        userDeleted: p.userDeleted,
+        title: p.title,
+        body: p.body,
+        category: p.category,
+        mapX: location?.mapX ?? p.mapX,
+        mapY: location?.mapY ?? p.mapY,
+        latitude: location?.latitude ?? p.latitude,
+        longitude: location?.longitude ?? p.longitude,
+        weekdayLocations,
+        imageUrl: p.images[0]?.url ?? null,
+        imageUrls: p.images.map((image) => image.url),
+        scheduleType: p.scheduleType as "WEEKLY" | "ONCE",
+        startDate: p.startDate,
+        finishDate: p.finishDate,
+        noticeStartDate: p.noticeStartDate,
+        noticeEndDate: p.noticeEndDate,
+        noticeKind: p.noticeKind as "SHORT" | "ROUTINE" | null,
+        weekdays: p.weekdays,
+        seasons: p.seasons,
+        arrivalTime: p.arrivalTime,
+        departureTime: p.departureTime,
+        createdAt: p.createdAt.toISOString(),
+        updatedAt: p.updatedAt.toISOString(),
+        authorId: p.authorId,
+        author: p.author.nickname,
+        authorBuilding: p.author.building,
+        likes: p._count.likes,
+        liked: likes.some((l) => l.postId === p.id),
+        commentCount: p._count.comments,
+        comments: [],
+        presenceConfirmed: confirmed.has(p.id),
+        presenceOccurrence: occurrences.get(p.id),
+        lastPresenceReport: reports(p)[0]
+          ? {
+              state: reports(p)[0].state,
+              observedAt: reports(p)[0].observedAt.toISOString(),
+            }
+          : null,
+        presence: latest(p)?.state ?? null,
+        observedAt: latest(p)?.observedAt.toISOString() ?? null,
+      };
+    }),
   };
 }
 export function todayPostWhere(): Prisma.PostWhereInput {
