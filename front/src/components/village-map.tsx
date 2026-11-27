@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { occursToday } from "@/lib/map-filter";
 import { categories, isPublicationCategory, type Post } from "@/lib/types";
 import { Presence } from "./presence";
-import { KakaoMap } from "./kakao-map";
+import { KakaoMap, MapMarkerButton } from "./kakao-map";
 import { request, useVillage } from "./store";
-import { ChevronRight, Expand, List, Map, MapPin, X } from "lucide-react";
+import { ChevronRight, Expand, List, Map, X } from "lucide-react";
 import { NewsRefreshButton } from "./news-refresh-button";
 import { PostLink } from "./post-link";
 export function VillageMap({
@@ -193,25 +193,23 @@ export function VillageMap({
             <>
               <img className="map-art" src="/map.svg" alt="단지 배치 예시 지도" onClick={() => setActiveId(undefined)} />
               {points.map((post) => (
-                <button
+                <MapMarkerButton
                   key={post.id}
-                  type="button"
-                  className={`map-marker map-marker-button demo-map-marker category-${post.category.toLowerCase()}`}
-                  aria-label={`${categories[post.category]} · ${post.title} 위치 정보`}
-                  aria-expanded={activeId === post.id}
+                  className="demo-map-marker"
+                  post={post}
+                  selected={activeId === post.id}
+                  preview={full}
                   style={{
                     left: `clamp(24px, ${post.mapX}%, calc(100% - 24px))`,
                     top: `clamp(44px, ${post.mapY}%, calc(100% - 24px))`,
                   }}
-                  onClick={(event) => choosePlace(post.id, event.currentTarget)}
-                >
-                  <MapPin width={36} height={36} aria-hidden="true" />
-                </button>
+                  onSelect={choosePlace}
+                />
               ))}
               <small className="absolute bottom-2 left-2">단지 배치 예시 · 데모</small>
             </>
           ) : (
-            <KakaoMap posts={points} selected={activeId} onSelect={choosePlace} onDismiss={() => setActiveId(undefined)} />
+            <KakaoMap posts={points} selected={activeId} preview={full} onSelect={choosePlace} onDismiss={() => setActiveId(undefined)} />
           )}
           {!full && (
             <Link href="/map" className="btn btn-secondary map-expand">

@@ -13,15 +13,9 @@ import { LoadingMask } from "./loading-mask";
 import { SiteGuide } from "./site-guide";
 import { NewsRefreshButton } from "./news-refresh-button";
 import { OpenChatLink } from "./open-chat-link";
+import { Icon } from "./icons";
 import { publicPages } from "@/lib/seo";
 import type { Post } from "@/lib/types";
-import {
-  Home as HomeIcon,
-  Map,
-  Newspaper,
-  Plus,
-  UserRound,
-} from "lucide-react";
 export function VillageApp({
   path,
   initialPost,
@@ -60,11 +54,11 @@ export function VillageApp({
     }
   }, [background]);
   const links = [
-    ["/", HomeIcon, "홈"],
-    ["/map", Map, "지도"],
-    ["/report", Plus, "제보"],
-    ["/feed", Newspaper, "피드"],
-    ["/my", UserRound, "내 정보"],
+    ["/", "home", "홈"],
+    ["/map", "map", "지도"],
+    ["/report", "plus", "제보"],
+    ["/feed", "feed", "피드"],
+    ["/my", "user", "내 정보"],
   ] as const;
   const currentFeed =
     data?.mode === "demo"
@@ -193,8 +187,8 @@ export function VillageApp({
           </main>
         )}
       </div>
-      <nav className="bottom-nav" aria-label="하단 주요 메뉴">
-        {links.map(([href, NavIcon, label]) => {
+      <nav className="main-nav" aria-label="주요 메뉴">
+        {links.map(([href, icon, label]) => {
           const active =
             href === "/" ? section === "home" : section === href.slice(1);
           return (
@@ -204,7 +198,7 @@ export function VillageApp({
               href={href}
               aria-current={active ? "page" : undefined}
             >
-              <NavIcon size={22} strokeWidth={1.8} aria-hidden="true" />
+              <Icon name={icon} size={22} />
               {label}
             </Link>
           );

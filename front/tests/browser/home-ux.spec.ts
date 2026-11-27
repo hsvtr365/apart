@@ -139,3 +139,31 @@ test("map filters survive reload and the place list works with a keyboard", asyn
   await expect(panel).toHaveCount(0);
   await expect(open).toBeFocused();
 });
+
+test("main navigation moves to the left when the viewport widens", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 800 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "주요 메뉴" });
+  await expect(nav).toHaveCSS("flex-direction", "row");
+  await expect(nav).toHaveCSS("border-top-width", "0px");
+  await page.setViewportSize({ width: 761, height: 800 });
+  await expect(nav).toHaveCSS("flex-direction", "column");
+  await expect(nav).toHaveCSS("border-right-width", "0px");
+  const { width } = (await nav.boundingBox())!;
+  expect((await page.locator(".content-scroll").boundingBox())!.x).toBe(width);
+});
+
+test("hovering a map pin previews its own place and Escape dismisses it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/map");
+  const pin = page.getByRole("button", { name: "먹거리 · 정문 앞 붕어빵 트럭 위치 정보" });
+  await pin.hover();
+  const preview = pin.locator(".map-marker-preview");
+  await expect(preview).toHaveText(/정문 앞 붕어빵 트럭/);
+  await preview.hover();
+  await expect(preview).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(preview).toHaveCount(0);
+  await pin.press("Enter");
+  await expect(page.getByRole("region", { name: "정문 앞 붕어빵 트럭 위치 정보" })).toBeVisible();
+});

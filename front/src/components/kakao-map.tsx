@@ -2,22 +2,103 @@
 "use client";
 import Script from "next/script";
 import { createPortal } from "react-dom";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { categories, isPublicationCategory, type Post } from "@/lib/types";
 import { LoadingMask } from "./loading-mask";
 import { Icon } from "./icons";
 import { Minus, Plus } from "lucide-react";
 
 export type MapPoint = { latitude: number; longitude: number };
+
+export function MapMarkerButton({
+  post,
+  selected,
+  preview,
+  onSelect,
+  onPreview,
+  className = "",
+  onFocus,
+  style,
+}: Pick<ComponentProps<"button">, "className" | "onFocus" | "style"> & {
+  post: Post;
+  selected: boolean;
+  preview: boolean;
+  onSelect: (id: string, button: HTMLButtonElement) => void;
+  onPreview?: (open: boolean) => void;
+}) {
+  const [position, setPosition] = useState<{
+    align: "start" | "center" | "end";
+    below: boolean;
+  } | null>(null);
+  const visible = Boolean(preview && !selected && position);
+  useEffect(() => {
+    if (!visible) return;
+    function onEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setPosition(null);
+        onPreview?.(false);
+      }
+    }
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [visible, onPreview]);
+  return (
+    <button
+      type="button"
+      className={`map-marker map-marker-button category-${post.category.toLowerCase()} ${className}`}
+      aria-label={`${categories[post.category]} · ${post.title} 위치 정보`}
+      aria-expanded={selected}
+      style={style}
+      onFocus={onFocus}
+      onPointerEnter={(event) => {
+        if (!preview || selected || event.pointerType !== "mouse" || event.buttons) return;
+        const marker = event.currentTarget.getBoundingClientRect();
+        const map = event.currentTarget.closest(".map-surface")?.getBoundingClientRect();
+        if (!map) return;
+        const center = (marker.left + marker.right) / 2;
+        const align = center - map.left < 104
+          ? "start"
+          : map.right - center < 104 ? "end" : "center";
+        setPosition({ align, below: marker.top - map.top < 72 });
+        onPreview?.(true);
+      }}
+      onPointerLeave={() => {
+        setPosition(null);
+        onPreview?.(false);
+      }}
+      onClick={(event) => {
+        setPosition(null);
+        onPreview?.(false);
+        onSelect(post.id, event.currentTarget);
+      }}
+    >
+      <Icon name="pin" width="36" height="36" />
+      {visible && position && (
+        <span
+          className="map-marker-preview"
+          data-align={position.align}
+          data-below={position.below}
+          aria-hidden="true"
+        >
+          <small>{categories[post.category]}</small>
+          {post.title}
+        </span>
+      )}
+    </button>
+  );
+}
+
 function Pin({
   map,
   post,
   selected,
+  preview,
   onSelect,
 }: {
   map: kakao.maps.Map;
   post: Post;
   selected: boolean;
+  preview: boolean;
   onSelect: (id: string, button: HTMLButtonElement) => void;
 }) {
   const [node, setNode] = useState<HTMLElement | null>(null);
@@ -43,20 +124,18 @@ function Pin({
     overlayRef.current?.setZIndex(selected ? 10 : 1);
   }, [node, selected]);
   return node && createPortal(
-    <button
-      type="button"
-      className={`map-marker map-marker-button category-${post.category.toLowerCase()}`}
-      aria-label={`${categories[post.category]} · ${post.title} 위치 정보`}
-      aria-expanded={selected}
+    <MapMarkerButton
+      post={post}
+      selected={selected}
+      preview={preview}
+      onSelect={onSelect}
+      onPreview={(open) => overlayRef.current?.setZIndex(selected ? 10 : open ? 11 : 1)}
       onFocus={(event) => {
         if (!event.currentTarget.matches(":focus-visible")) return;
         const point = overlayRef.current?.getPosition();
         if (point && !map.getBounds().contain(point)) map.setCenter(point);
       }}
-      onClick={(event) => onSelect(post.id, event.currentTarget)}
-    >
-      <Icon name="pin" width="36" height="36" />
-    </button>,
+    />,
     node,
   );
 }
@@ -64,6 +143,7 @@ function Pin({
 export function KakaoMap({
   posts = [],
   selected,
+  preview = false,
   onSelect,
   onDismiss,
   point,
@@ -71,6 +151,7 @@ export function KakaoMap({
 }: {
   posts?: Post[];
   selected?: string;
+  preview?: boolean;
   onSelect?: (id: string, button: HTMLButtonElement) => void;
   onDismiss?: () => void;
   point?: MapPoint | null;
@@ -199,6 +280,7 @@ export function KakaoMap({
               map={map}
               post={p}
               selected={p.id === selected}
+              preview={preview}
               onSelect={onSelect}
             />
           ))}
