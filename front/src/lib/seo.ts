@@ -4,7 +4,7 @@ import { categories, type Post } from "./types";
 export const SITE_URL = "https://apart.jujeop.com";
 export const SITE_NAME = "햇빛마을20단지";
 export const SITE_DESCRIPTION =
-  "고양시 행신동 햇빛마을20단지의 먹거리, 요일장, 공고와 이웃의 현장 제보를 확인하세요.";
+  "고양시 행신동 햇빛마을20단지의 먹거리, 요일장, 공고와 생활 소식을 확인하세요.";
 export const publicPostWhere = {
   hidden: false,
   adminDeleted: false,
@@ -23,7 +23,7 @@ export const publicPages = {
   "/feed": {
     title: "생활 피드",
     description:
-      "햇빛마을20단지의 먹거리, 요일장과 생활 공고를 모아 확인하세요.",
+      "햇빛마을20단지의 먹거리, 요일장, 공고와 생활 소식을 모아 확인하세요.",
   },
   "/feed/food": {
     title: "먹거리 소식",
@@ -37,6 +37,10 @@ export const publicPages = {
   "/feed/market": {
     title: "요일장 소식",
     description: "햇빛마을20단지 요일장의 예정 일정과 소식을 확인하세요.",
+  },
+  "/feed/life": {
+    title: "생활 소식",
+    description: "이웃이 올린 햇빛마을20단지 생활 소식과 지역 안내를 확인하세요.",
   },
   "/map": {
     title: "먹거리·요일장 지도",
@@ -59,7 +63,7 @@ export function validPagePath(path: string[]) {
     return path.length === 1;
   if (section === "feed")
     return (
-      path.length === 1 || ["all", "food", "notice", "market"].includes(id)
+      path.length === 1 || id === "all" || Object.hasOwn(publicPages, "/feed/" + id)
     );
   if (section === "map") return path.length === 1 || !!id;
   return section === "post" && path.length === 2 && !!id;

@@ -44,7 +44,7 @@ export function VillageApp({
   const scroll = useRef<HTMLDivElement>(null);
   const previousBackground = useRef(background);
   const positions = useRef<Record<string, number>>({});
-  const category = ["food", "notice", "market"].includes(id) ? id : "all";
+  const category = Object.hasOwn(publicPages, "/feed/" + id) ? id : "all";
   const feedPath = category === "all" ? "/feed" : "/feed/" + category;
   const feedInfo = publicPages[feedPath as keyof typeof publicPages];
   const [feedError, setFeedError] = useState("");

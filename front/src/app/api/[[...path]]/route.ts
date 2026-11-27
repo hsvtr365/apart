@@ -23,6 +23,7 @@ import {
   notifications,
 } from "@/lib/queries";
 import { getBootstrap } from "@/lib/bootstrap";
+import { categoryKeys } from "@/lib/types";
 import { visitorHash } from "@/lib/visitor";
 import { presenceOccurrence, visitorAlias } from "@/lib/presence";
 import {
@@ -256,7 +257,7 @@ async function handle(
       if ((resource === "posts" || resource === "map-posts") && !id) {
         const params = req.nextUrl.searchParams;
         const category = z
-          .enum(["FOOD", "NOTICE", "MARKET"])
+          .enum(categoryKeys)
           .optional()
           .parse(params.get("category") ?? undefined);
         const today = z

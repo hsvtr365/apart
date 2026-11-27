@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { occursToday } from "@/lib/map-filter";
-import { categories, type Post } from "@/lib/types";
+import { categories, isPublicationCategory, type Post } from "@/lib/types";
 import { Presence } from "./presence";
 import { KakaoMap } from "./kakao-map";
 import { request, useVillage } from "./store";
@@ -103,7 +103,7 @@ export function VillageMap({
           post.hidden ||
           post.adminDeleted ||
           post.userDeleted ||
-          post.category === "NOTICE" ||
+          isPublicationCategory(post.category) ||
           post.latitude == null ||
           post.longitude == null
         )
@@ -132,10 +132,10 @@ export function VillageMap({
   }, [updatedPost]);
   const visible = (demo ? posts : remotePosts).filter((p) => {
     if (p.hidden || p.adminDeleted || p.userDeleted) return false;
+    if (isPublicationCategory(p.category)) return false;
     if (p.id === selected) return true;
-    if (!full) return p.category !== "NOTICE" && occursToday(p);
+    if (!full) return occursToday(p);
     if (
-      p.category === "NOTICE" ||
       (p.category === "FOOD" && !food) ||
       (p.category === "MARKET" && !market)
     )

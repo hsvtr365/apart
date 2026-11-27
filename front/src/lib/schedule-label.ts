@@ -1,7 +1,7 @@
-import { weekdayLabels, seasonLabels, type Post } from "./types";
+import { isPublicationCategory, weekdayLabels, seasonLabels, type Post } from "./types";
 
 export function scheduleLabel(post: Post, detail = false) {
-  if (post.category === "NOTICE")
+  if (isPublicationCategory(post.category))
     return [post.noticeStartDate, post.noticeEndDate]
       .filter(Boolean)
       .join(" ~ ");

@@ -2,8 +2,14 @@ export const categories = {
   FOOD: "먹거리",
   NOTICE: "공고",
   MARKET: "요일장",
+  LIFE: "생활",
 } as const;
 export type Category = keyof typeof categories;
+export const categoryKeys = Object.keys(categories) as Category[];
+export const publicationCategories = ["NOTICE", "LIFE"] as const;
+export function isPublicationCategory(category: Category) {
+  return category === "NOTICE" || category === "LIFE";
+}
 export const weekdayLabels = ["월", "화", "수", "목", "금", "토", "일"];
 export type WeekdayLocation = {
   mapX: number | null;

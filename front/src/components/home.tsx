@@ -4,25 +4,23 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useVillage } from "./store";
 import { VillageMap } from "./village-map";
-import { categories, type Post } from "@/lib/types";
+import { categories, categoryKeys, isPublicationCategory, type Post } from "@/lib/types";
 import { sources } from "@/lib/sources";
 import { InstagramEmbed } from "./instagram-embed";
 import { PostLink } from "./post-link";
+import { categoryIcons } from "./category-icons";
 import { isTodayNews } from "@/lib/map-filter";
 import { scheduleLabel } from "@/lib/schedule-label";
 import {
-  Bell,
-  Building2,
   ChevronLeft,
   ChevronRight,
+  CircleHelp,
   ExternalLink,
   LayoutGrid,
   MapPin,
   Megaphone,
   Pause,
   Play,
-  Utensils,
-  Store,
   TrendingUp,
 } from "lucide-react";
 const noticeDate = new Intl.DateTimeFormat("ko-KR", {
@@ -30,33 +28,28 @@ const noticeDate = new Intl.DateTimeFormat("ko-KR", {
   day: "numeric",
   timeZone: "Asia/Seoul",
 });
-const newsIcons = { FOOD: Utensils, MARKET: Store, NOTICE: Bell };
+const feedTabs = ["all", ...categoryKeys] as const;
 
 export function FeedTabs({ selected = "all" }: { selected?: string }) {
   return (
     <nav className="tabs" aria-label="피드 분류">
-      {[["all", "전체"], ...Object.entries(categories)].map(([key, label]) => (
-        <Link
-          key={key}
-          className={`tab category-${key.toLowerCase()}`}
-          scroll={false}
-          href={key === "all" ? "/feed" : "/feed/" + key.toLowerCase()}
-          aria-current={
-            selected.toUpperCase() === key.toUpperCase() ? "page" : undefined
-          }
-        >
-          {key === "all" ? (
-            <LayoutGrid size={18} aria-hidden="true" />
-          ) : key === "FOOD" ? (
-            <Utensils size={18} aria-hidden="true" />
-          ) : key === "NOTICE" ? (
-            <Building2 size={18} aria-hidden="true" />
-          ) : (
-            <Store size={18} aria-hidden="true" />
-          )}
-          {label}
-        </Link>
-      ))}
+      {feedTabs.map((key) => {
+        const Icon = key === "all" ? LayoutGrid : categoryIcons[key];
+        return (
+          <Link
+            key={key}
+            className={`tab category-${key.toLowerCase()}`}
+            scroll={false}
+            href={key === "all" ? "/feed" : "/feed/" + key.toLowerCase()}
+            aria-current={
+              selected.toUpperCase() === key.toUpperCase() ? "page" : undefined
+            }
+          >
+            <Icon size={18} aria-hidden="true" />
+            {key === "all" ? "전체" : categories[key]}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -190,33 +183,32 @@ function HomeNewsSection({ posts }: { posts: Post[] }) {
         onPointerDown={() => setPlaying(false)}
       >
         {posts.map((post) => {
-          const CategoryIcon = newsIcons[post.category];
-          const notice = post.category === "NOTICE";
-          const schedule = notice ? "" : scheduleLabel(post);
+          const CategoryIcon = categoryIcons[post.category];
+          const publication = isPublicationCategory(post.category);
+          const schedule = publication ? "" : scheduleLabel(post);
+          const categoryClass = "category-" + post.category.toLowerCase();
           return (
             <PostLink
               postId={post.id}
-              className={notice ? "news-card news-card-notice" : "news-card"}
+              className={`news-card ${categoryClass}${publication ? " news-card-publication" : ""}`}
               key={post.id}
             >
               <div className="news-card-copy">
-                <span
-                  className={`news-card-category news-${post.category.toLowerCase()}`}
-                >
+                <span className="news-card-category">
                   <CategoryIcon size={15} aria-hidden="true" />
                   {categories[post.category]}
                 </span>
                 <b className="news-card-title">{post.title}</b>
-                {notice && post.noticeEndDate && (
-                  <time dateTime={post.noticeEndDate} className="notice-card-date">
+                {publication && post.noticeEndDate && (
+                  <time dateTime={post.noticeEndDate} className="news-card-end">
                     {noticeDate.format(new Date(post.noticeEndDate))}까지 게시
                   </time>
                 )}
                 {schedule && <span className="news-card-schedule">{schedule}</span>}
                 <p className="news-card-body">{post.body}</p>
               </div>
-              {notice ? (
-                <ChevronRight className="notice-card-arrow" size={18} aria-hidden="true" />
+              {publication ? (
+                <ChevronRight className="news-card-arrow" size={18} aria-hidden="true" />
               ) : (
                 <span
                   className="news-card-image"
@@ -232,7 +224,7 @@ function HomeNewsSection({ posts }: { posts: Post[] }) {
       </div>
       {!posts.length && (
         <div className="empty">
-          오늘 방문 일정과 게시 중인 공고가 없어요.{" "}
+          오늘 방문 일정과 게시 중인 공고·생활 소식이 없어요.{" "}
           <Link href="/feed" className="text-brand underline">지난 소식 보기</Link>
         </div>
       )}
@@ -248,12 +240,12 @@ export function Home() {
       ? data.posts.filter((p) => isTodayNews(p))
       : (data.todayPosts ?? []);
   const [firstVisit, ...otherVisits] = todayEligible
-    .filter((post) => post.category !== "NOTICE")
+    .filter((post) => !isPublicationCategory(post.category))
     .slice(0, 8);
-  const [firstNotice, ...otherNotices] = todayEligible
-    .filter((post) => post.category === "NOTICE")
+  const [firstPublication, ...otherPublications] = todayEligible
+    .filter((post) => isPublicationCategory(post.category))
     .slice(0, 8);
-  const news = [firstVisit, firstNotice, ...otherVisits, ...otherNotices].filter(
+  const news = [firstVisit, firstPublication, ...otherVisits, ...otherPublications].filter(
     (post): post is Post => post !== undefined,
   );
   function group(start: number, end: number) {
@@ -284,15 +276,6 @@ export function Home() {
   }
   return (
     <>
-      <div className="pt-4 text-sm leading-relaxed text-muted">
-        <p>
-          고양시 행신동 햇빛마을20단지의 먹거리·요일장 일정과 생활 공고를 이웃과
-          나눕니다.
-        </p>
-        <Link className="underline" href="/about">
-          생활정보 이용 안내·자주 묻는 질문
-        </Link>
-      </div>
       <HomeNewsSection posts={news} />
       <div className="pt-3">
         <VillageMap posts={todayEligible} />
@@ -304,27 +287,20 @@ export function Home() {
         </h2>
       </div>
       <div className="home-feed-filters">
-        {[["all", "전체"], ...Object.entries(categories)].map(
-          ([key, label]) => (
+        {feedTabs.map((key) => {
+          const Icon = key === "all" ? LayoutGrid : categoryIcons[key];
+          return (
             <Link
               key={key}
               scroll={false}
               href={key === "all" ? "/feed" : "/feed/" + key.toLowerCase()}
               className={`home-feed-filter category-${key.toLowerCase()}`}
             >
-              {key === "all" ? (
-                <LayoutGrid size={19} aria-hidden="true" />
-              ) : key === "FOOD" ? (
-                <Utensils size={19} aria-hidden="true" />
-              ) : key === "NOTICE" ? (
-                <Building2 size={19} aria-hidden="true" />
-              ) : (
-                <Store size={19} aria-hidden="true" />
-              )}
-              {label}
+              <Icon size={18} aria-hidden="true" />
+              {key === "all" ? "전체" : categories[key]}
             </Link>
-          ),
-        )}
+          );
+        })}
       </div>
       <div className="home-section-heading">
         <h2>
@@ -340,6 +316,13 @@ export function Home() {
         </summary>
         {group(4, sources.length)}
       </details>
+      <footer className="mt-4 border-t border-line pt-2">
+        <Link href="/about" className="row flex min-h-11 items-center gap-2 border-b-0 text-muted">
+          <CircleHelp size={18} aria-hidden="true" />
+          <span className="flex-1">이용 안내·자주 묻는 질문</span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+      </footer>
     </>
   );
 }

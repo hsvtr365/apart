@@ -59,22 +59,19 @@ test("season boundaries follow the Korean solar-term dates", () => {
     ),
   );
 });
-test("notice news use the announcement period regardless of visit schedules", () => {
-  const post = {
-    ...demoData().posts[0],
-    category: "NOTICE" as const,
-    noticeStartDate: "2026-10-10",
-    noticeEndDate: "2026-10-11",
-  };
-  assert(isTodayNews(post, new Date("2026-10-09T15:00:00Z")));
-  assert(isTodayNews(post, new Date("2026-10-11T14:59:59Z")));
-  assert(!isTodayNews(post, new Date("2026-10-11T15:00:00Z")));
-  assert(
-    !isTodayNews(
-      { ...post, noticeEndDate: null },
-      new Date("2026-10-10T00:00:00Z"),
-    ),
-  );
+test("notice and life news use the publication period", () => {
+  for (const category of ["NOTICE", "LIFE"] as const) {
+    const post = {
+      ...demoData().posts[0],
+      category,
+      noticeStartDate: "2026-10-10",
+      noticeEndDate: "2026-10-11",
+    };
+    assert(isTodayNews(post, new Date("2026-10-09T15:00:00Z")));
+    assert(isTodayNews(post, new Date("2026-10-11T14:59:59Z")));
+    assert(!isTodayNews(post, new Date("2026-10-11T15:00:00Z")));
+    assert(!isTodayNews({ ...post, noticeEndDate: null }, new Date("2026-10-10T00:00:00Z")));
+  }
 });
 test("one-time schedules include both endpoints, or only opening day if leaving day is unknown", () => {
   const once = {

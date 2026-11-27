@@ -1,4 +1,4 @@
-import type { Post } from "./types";
+import { isPublicationCategory, type Post } from "./types";
 
 export function todayContext(now = new Date()) {
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -48,7 +48,7 @@ export function occursToday(
 
 export function isTodayNews(post: Post, now = new Date()) {
   if (post.hidden || post.adminDeleted || post.userDeleted) return false;
-  if (post.category !== "NOTICE") return occursToday(post, now);
+  if (!isPublicationCategory(post.category)) return occursToday(post, now);
   const { today } = todayContext(now);
   return (
     !!post.noticeStartDate &&

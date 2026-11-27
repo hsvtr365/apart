@@ -1,4 +1,5 @@
 import { isLongNotice } from "./notice-kind";
+import { categoryKeys, isPublicationCategory } from "./types";
 import { z } from "zod";
 const text = (max: number) =>
   z
@@ -45,7 +46,7 @@ export const postSchema = z
     title: text(15),
     hidden: z.boolean().default(false),
     body: text(500),
-    category: z.enum(["FOOD", "NOTICE", "MARKET"]),
+    category: z.enum(categoryKeys),
     scheduleType: z.enum(["WEEKLY", "ONCE"]).default("WEEKLY"),
     startDate: calendarDate,
     finishDate: calendarDate,
@@ -95,25 +96,25 @@ export const postSchema = z
   })
   .refine(
     (v) =>
-      v.category !== "NOTICE" || (!!v.noticeStartDate && !!v.noticeEndDate),
-    "공고 시작일과 종료일을 선택해주세요.",
+      !isPublicationCategory(v.category) || (!!v.noticeStartDate && !!v.noticeEndDate),
+    "게시 시작일과 종료일을 선택해주세요.",
   )
   .refine(
     (v) =>
-      v.category !== "NOTICE" ||
+      !isPublicationCategory(v.category) ||
       !v.noticeStartDate ||
       !v.noticeEndDate ||
       v.noticeEndDate >= v.noticeStartDate,
-    "공고 종료일은 시작일 이후로 선택해주세요.",
+    "게시 종료일은 시작일 이후로 선택해주세요.",
   )
   .refine(
     (v) =>
-      v.category === "NOTICE" || v.scheduleType !== "ONCE" || !!v.startDate,
+      isPublicationCategory(v.category) || v.scheduleType !== "ONCE" || !!v.startDate,
     "1회 일정의 열리는 날을 선택해주세요.",
   )
   .refine(
     (v) =>
-      v.category === "NOTICE" ||
+      isPublicationCategory(v.category) ||
       v.scheduleType !== "ONCE" ||
       !v.finishDate ||
       !v.startDate ||
@@ -121,7 +122,7 @@ export const postSchema = z
     "가는 날은 열리는 날 이후로 선택해주세요.",
   )
   .transform((v) =>
-    v.category === "NOTICE"
+    isPublicationCategory(v.category)
       ? {
           ...v,
           noticeKind: isLongNotice(v.noticeStartDate, v.noticeEndDate)

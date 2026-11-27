@@ -15,8 +15,9 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => {
   const d = new Date(v + "T12:00:00+09:00");
   return !isNaN(+d) && todayContext(d).today === v;
 });
+const botCategories = ["FOOD", "NOTICE", "MARKET"] as const;
 const searchInput = z.object({ query: z.string().trim().max(100).default(""),
-  category: z.enum(["FOOD", "NOTICE", "MARKET"]).nullable().default(null), date: date.nullable().default(null),
+  category: z.enum(botCategories).nullable().default(null), date: date.nullable().default(null),
   noticeScope: z.enum(["SHORT", "ROUTINE", "ALL"]).default("SHORT") });
 
 export async function POST(req: Request) {
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
       const rows = await db().post.findMany({ where: {
         hidden: false, adminDeleted: false, userDeleted: false,
         ...(input.noticeScope !== "ALL" ? { OR: [{ category: { not: "NOTICE" as const } }, { noticeKind: input.noticeScope }] } : {}),
-        ...(input.category ? { category: input.category } : {}),
+        category: input.category ?? { in: [...botCategories] },
         AND: tokens.map(token => ({ OR: [{ title: { contains: token, mode: "insensitive" as const } }, { body: { contains: token, mode: "insensitive" as const } }] })),
       }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 101,
         include: { presenceEvents: { orderBy: [{ observedAt: "desc" }, { id: "desc" }], take: 20 },

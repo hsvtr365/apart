@@ -1,5 +1,5 @@
 import { occursToday, todayContext } from "./map-filter";
-import { clock, type Post } from "./types";
+import { clock, isPublicationCategory, type Post } from "./types";
 
 export const STALE_REPORT_MS = 28 * 24 * 60 * 60 * 1000;
 
@@ -10,11 +10,12 @@ export function visitScheduleStatus(post: Post, now: Date) {
 }
 
 export function postStatus(post: Post, now = new Date()) {
-  if (post.category === "NOTICE") {
+  if (isPublicationCategory(post.category)) {
     const { today } = todayContext(now);
+    const label = post.category === "NOTICE" ? "공고 게시" : "게시";
     if (post.noticeEndDate && post.noticeEndDate < today)
-      return { schedule: "공고 게시 기간 종료", observation: "실제 종료 여부는 원문을 확인해주세요." };
-    return { schedule: post.noticeStartDate && post.noticeStartDate > today ? "공고 게시 예정" : "공고 게시 중", observation: "" };
+      return { schedule: label + " 기간 종료", observation: "실제 종료 여부는 원문을 확인해주세요." };
+    return { schedule: label + (post.noticeStartDate && post.noticeStartDate > today ? " 예정" : " 중"), observation: "" };
   }
   const schedule = visitScheduleStatus(post, now);
   if (post.category !== "FOOD") return { schedule, observation: "" };

@@ -4,6 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useVillage, request } from "./store";
 import {
   categories,
+  categoryKeys,
+  isPublicationCategory,
   type Post,
   type PostInput,
   type WeekdayLocation,
@@ -11,15 +13,21 @@ import {
 import { type MapPoint } from "./kakao-map";
 import { LifeReportFields } from "./report-life-fields";
 import { NoticeReportFields } from "./report-notice-fields";
+import { categoryIcons } from "./category-icons";
 import {
   ArrowLeft,
-  Building2,
   Check,
   ImagePlus,
-  Utensils,
-  Store,
   X,
 } from "lucide-react";
+
+const titleExamples = {
+  FOOD: "붕어빵 트럭",
+  NOTICE: "승강기 점검 안내",
+  MARKET: "금요일 장터",
+  LIFE: "주민 행사 안내",
+};
+
 export function Report({
   post,
   onDone,
@@ -57,6 +65,7 @@ export function Report({
   const [category, setCategory] = useState<PostInput["category"]>(
     post?.category ?? "FOOD",
   );
+  const publication = isPublicationCategory(category);
   const file = useRef<HTMLInputElement>(null);
   const [hidden, setHidden] = useState(post?.hidden ?? false);
   async function upload(files: File[]) {
@@ -110,11 +119,11 @@ export function Report({
         title: title.trim(),
         hidden,
         body: text.trim(),
-        category: fields.get("category") as PostInput["category"],
-        mapX: category !== "NOTICE" && data?.mode === "demo" ? point[0] : null,
-        mapY: category !== "NOTICE" && data?.mode === "demo" ? point[1] : null,
-        latitude: category === "NOTICE" ? null : (geo?.latitude ?? null),
-        longitude: category === "NOTICE" ? null : (geo?.longitude ?? null),
+        category,
+        mapX: !publication && data?.mode === "demo" ? point[0] : null,
+        mapY: !publication && data?.mode === "demo" ? point[1] : null,
+        latitude: publication ? null : (geo?.latitude ?? null),
+        longitude: publication ? null : (geo?.longitude ?? null),
         imageUrl: images[0] ?? null,
         imageUrls: images,
         scheduleType: (fields.get("scheduleType") ||
@@ -122,13 +131,13 @@ export function Report({
         noticeStartDate: String(fields.get("noticeStartDate") || "") || null,
         noticeEndDate: String(fields.get("noticeEndDate") || "") || null,
         noticeKind:
-          category === "NOTICE"
+          publication
             ? (fields.get("noticeKind") as "SHORT" | "ROUTINE")
             : null,
         startDate: String(fields.get("startDate") || "") || null,
         finishDate: String(fields.get("finishDate") || "") || null,
-        weekdays,
-        weekdayLocations,
+        weekdays: publication ? [] : weekdays,
+        weekdayLocations: publication ? {} : weekdayLocations,
         seasons: fields.getAll("seasons").map(String),
         arrivalTime: String(fields.get("arrivalTime") || "") || null,
         departureTime: String(fields.get("departureTime") || "") || null,
@@ -215,13 +224,8 @@ export function Report({
           <fieldset className="mt-0">
             <legend className="field">카테고리</legend>
             <div className="choice-row">
-              {Object.entries(categories).map(([value, label]) => {
-                const CategoryIcon =
-                  value === "FOOD"
-                    ? Utensils
-                    : value === "NOTICE"
-                      ? Building2
-                      : Store;
+              {categoryKeys.map((value) => {
+                const CategoryIcon = categoryIcons[value];
                 return (
                   <label className="choice-chip" key={value}>
                     <input
@@ -229,9 +233,7 @@ export function Report({
                       name="category"
                       value={value}
                       checked={category === value}
-                      onChange={() =>
-                        setCategory(value as PostInput["category"])
-                      }
+                      onChange={() => setCategory(value)}
                     />
                     <span>
                       <span className="category-state">
@@ -248,7 +250,7 @@ export function Report({
                           aria-hidden="true"
                         />
                       </span>
-                      {label}
+                      {categories[value]}
                     </span>
                   </label>
                 );
@@ -264,7 +266,7 @@ export function Report({
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="예: 붕어빵 트럭"
+            placeholder={`예: ${titleExamples[category]}`}
           />
           <label className="field" htmlFor="report-body">
             내용 <small>{text.length}/500</small>
@@ -330,16 +332,10 @@ export function Report({
               ))}
             </div>
           </div>
-          <fieldset
-            hidden={category !== "NOTICE"}
-            disabled={category !== "NOTICE"}
-          >
-            <NoticeReportFields post={post} />
+          <fieldset hidden={!publication} disabled={!publication}>
+            <NoticeReportFields post={post} life={category === "LIFE"} />
           </fieldset>
-          <fieldset
-            hidden={category === "NOTICE"}
-            disabled={category === "NOTICE"}
-          >
+          <fieldset hidden={publication} disabled={publication}>
             <LifeReportFields
               post={post}
               demo={data?.mode === "demo"}

@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { visitorHash } from "./visitor";
 import type { Prisma } from "@/generated/prisma/client";
-import type { Post, Notice } from "./types";
+import { categoryKeys, publicationCategories, type Post, type Notice } from "./types";
 import { todayContext } from "./map-filter";
 import { presenceOccurrence } from "./presence";
 import type { WeekdayLocation } from "./types";
@@ -167,7 +167,7 @@ export function todayPostWhere(): Prisma.PostWhereInput {
   return {
     OR: [
       {
-        category: "NOTICE",
+        category: { in: [...publicationCategories] },
         noticeStartDate: { lte: today },
         noticeEndDate: { gte: today },
       },
@@ -177,7 +177,7 @@ export function todayPostWhere(): Prisma.PostWhereInput {
 }
 export async function getTodayPosts(userId?: string) {
   const results = await Promise.all(
-    (["NOTICE", "FOOD", "MARKET"] as const).map((category) =>
+    categoryKeys.map((category) =>
       getPosts(userId, undefined, { AND: [{ category }, todayPostWhere()] }, 8),
     ),
   );

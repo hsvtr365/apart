@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { todayContext } from "../../src/lib/map-filter";
 
 test("home details restore the same card and scroll position", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 568 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "자동 넘김 멈춤" })).toBeVisible();
-  const card = page.locator(".news-card-notice").first();
+  const card = page.locator(".news-card.category-notice").first();
   const scroll = page.locator(".content-scroll");
   await scroll.evaluate((element) => element.scrollTo(0, 64));
   await card.scrollIntoViewIfNeeded();
@@ -51,6 +52,14 @@ test("home carousel stays paused and refresh sits outside the cards", async ({ p
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const news = page.getByRole("region", { name: "단지 소식" });
+  await expect(page.locator(".home-wrap footer").getByRole("link", {
+    name: "이용 안내·자주 묻는 질문",
+  })).toHaveAttribute("href", "/about");
+  expect(
+    await page.locator(".home-feed-filters").evaluate(
+      (element) => element.scrollWidth === element.clientWidth,
+    ),
+  ).toBe(true);
   await expect(news.getByRole("link", { name: /붕어빵 트럭/ })).toHaveCount(1);
   await expect(news.getByRole("link", { name: /수도관 공사/ })).toHaveCount(1);
   const play = news.getByRole("button", { name: "자동 넘김 재생" });
@@ -76,6 +85,29 @@ test("carousel advances automatically until stopped", async ({ page }) => {
   await expect.poll(() => roller.evaluate((element) => element.scrollLeft), {
     timeout: 8000,
   }).toBeGreaterThan(0);
+});
+
+test("life reports use publication dates and appear in the life feed", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await page.locator(".home-feed-filters").getByRole("link", { name: "생활", exact: true }).click();
+  await expect(page).toHaveURL(/\/feed\/life$/);
+  await expect(page.getByRole("heading", { name: "생활 소식" })).toBeVisible();
+  await page.getByRole("link", { name: "제보", exact: true }).click();
+  await page.getByRole("radio", { name: "생활", exact: true }).check();
+  await expect(page.getByRole("button", { name: "사진 선택" })).toBeVisible();
+  const today = todayContext().today;
+  await page.getByLabel("게시 시작일").fill(today);
+  await page.getByLabel("게시 종료일").fill(today);
+  await page.locator("#report-title").fill("주민 행사 안내");
+  await page.locator("#report-body").fill("이웃과 함께하는 행사입니다.");
+  await page.getByRole("button", { name: "소식 올리기", exact: true }).click();
+  await expect(page).toHaveURL(/\/feed\/life$/);
+  const card = page.getByRole("link", { name: "주민 행사 안내 상세 보기" });
+  await card.click();
+  await expect(page.getByRole("region", { name: "게시 기간" })).toContainText("게시 중");
+  await page.getByRole("button", { name: "상세 닫기" }).click();
+  await expect(card).toBeFocused();
 });
 
 test("map filters survive reload and the place list works with a keyboard", async ({ page }) => {

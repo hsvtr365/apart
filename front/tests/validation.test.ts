@@ -1,6 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { postSchema, profileSchema } from "../src/lib/validation";
+test("life posts share notice validation and normalize visit details away", () => {
+  const base = {
+    title: "생활 소식",
+    body: "주민 행사 안내입니다.",
+    category: "LIFE",
+    mapX: 25,
+    mapY: 60,
+    weekdays: [0],
+    noticeStartDate: "2026-11-27",
+  };
+  assert(!postSchema.safeParse(base).success);
+  assert(!postSchema.safeParse({ ...base, noticeEndDate: "2026-11-26" }).success);
+  const life = postSchema.parse({ ...base, noticeEndDate: "2026-12-27" });
+  assert.equal(life.noticeKind, "ROUTINE");
+  assert.equal(life.mapX, null);
+  assert.deepEqual(life.weekdays, []);
+});
 test("notices require a valid announcement period and discard map and visit fields", () => {
   const base = {
     title: "notice",

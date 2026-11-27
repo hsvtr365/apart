@@ -9,6 +9,7 @@ enum Category {
   FOOD
   NOTICE
   MARKET
+  LIFE
 }
 enum PresenceState {
   ARRIVED

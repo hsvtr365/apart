@@ -4,7 +4,7 @@ import { PresenceHistoryDialog } from "./presence-history";
 import { CalendarDays } from "lucide-react";
 import { Presence } from "./presence";
 import { postStatus, STALE_REPORT_MS } from "@/lib/freshness";
-import { clock, type Post } from "@/lib/types";
+import { clock, isPublicationCategory, type Post } from "@/lib/types";
 import { scheduleLabel } from "@/lib/schedule-label";
 import { useVillage } from "./store";
 
@@ -19,11 +19,18 @@ export function PostStatus({ post }: { post: Post }) {
       ? { observedAt: post.observedAt, state: post.presence }
       : null);
   const schedule = scheduleLabel(post, true);
+  const publication = isPublicationCategory(post.category);
+  const routine = post.noticeKind === "ROUTINE";
   return (
-    <section className="detail-status" aria-label="일정과 현장 확인">
-      {post.category === "NOTICE" ? (
+    <section className="detail-status" aria-label={publication ? "게시 기간" : "일정과 현장 확인"}>
+      {publication ? (
         <>
-          <p>{post.noticeKind === "ROUTINE" ? "일상공고" : "단기공고"} · {status.schedule}</p>
+          <p>
+            {post.category === "LIFE"
+              ? (routine ? "일상 안내" : "단기 안내")
+              : (routine ? "일상공고" : "단기공고")}{" · "}
+            {status.schedule}
+          </p>
           {status.observation && <p>{status.observation}</p>}
           {post.noticeStartDate && (
             <p>

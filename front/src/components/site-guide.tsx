@@ -35,6 +35,12 @@ export function SiteGuide() {
             </Link>
             : 게시글에 등록된 안내 내용과 공고 기간을 확인할 수 있습니다.
           </li>
+          <li>
+            <Link className="text-brand underline" href="/feed/life">
+              생활 소식
+            </Link>
+            : 이웃이 올린 생활 정보나 지역 행사 안내를 볼 수 있습니다.
+          </li>
         </ul>
       </section>
       <section className="space-y-4">
@@ -81,8 +87,8 @@ export function SiteGuide() {
             <Link className="text-brand underline" href="/report">
               제보
             </Link>
-            에서 로그인한 뒤 먹거리·요일장·공고를 등록할 수 있습니다. 방문
-            날짜·시간·위치와 직접 확인한 내용을 적어주세요. 기존 글의 변경
+            에서 로그인한 뒤 먹거리·요일장·공고·생활 소식을 등록할 수 있습니다.
+            방문 일정 또는 게시 기간과 직접 확인한 내용을 적어주세요. 기존 글의 변경
             사항은 댓글로 알려주고, 본인이 작성한 글은 상세 화면에서 수정할 수
             있습니다.
           </p>

@@ -11,7 +11,7 @@ import { PostLink } from "./post-link";
 import { scheduleLabel } from "@/lib/schedule-label";
 import { useVillage } from "./store";
 import { visitScheduleStatus } from "@/lib/freshness";
-import { categories, clock, type Post } from "@/lib/types";
+import { categories, clock, isPublicationCategory, type Post } from "@/lib/types";
 
 export function PostCard({ post }: { post: Post }) {
   const { now, data } = useVillage();
@@ -23,6 +23,7 @@ export function PostCard({ post }: { post: Post }) {
       : [];
   const visit = visitScheduleStatus(post, new Date(now));
   const schedule = scheduleLabel(post, false);
+  const publication = isPublicationCategory(post.category);
   return (
     <article className="post feed-card">
       <div
@@ -37,7 +38,7 @@ export function PostCard({ post }: { post: Post }) {
               onIndexChange={setPhotoIndex}
             />
             <div className="feed-photo-tools">
-              {post.category !== "NOTICE" &&
+              {!publication &&
                 (data?.mode === "demo"
                   ? post.mapX != null && post.mapY != null
                   : post.latitude != null && post.longitude != null) && (
@@ -65,7 +66,7 @@ export function PostCard({ post }: { post: Post }) {
         )}
         <div className="feed-card-info">
           <div className="feed-card-meta">
-            {post.category !== "NOTICE" && (
+            {!publication && (
               <span
                 className={`visit-status-tag ${visit === "오늘 방문 예정" ? "visit-today" : "visit-not-today"}`}
               >

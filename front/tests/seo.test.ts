@@ -16,6 +16,7 @@ test("only known page paths are accepted", () => {
     [],
     ["feed"],
     ["feed", "food"],
+    ["feed", "life"],
     ["map", "id"],
     ["post", "id"],
     ["my"],

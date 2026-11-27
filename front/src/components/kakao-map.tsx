@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import type { Post } from "@/lib/types";
+import { isPublicationCategory, type Post } from "@/lib/types";
 import { LoadingMask } from "./loading-mask";
 import { Icon } from "./icons";
 import { Minus, Plus } from "lucide-react";
@@ -189,7 +189,7 @@ export function KakaoMap({
         posts
           .filter(
             (p) =>
-              p.category !== "NOTICE" &&
+              !isPublicationCategory(p.category) &&
               p.latitude != null &&
               p.longitude != null,
           )
