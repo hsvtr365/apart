@@ -11,7 +11,6 @@ import { Account } from "./account";
 import { PostDetail } from "./post-detail";
 import { LoadingMask } from "./loading-mask";
 import { SiteGuide } from "./site-guide";
-import { Breadcrumbs } from "./breadcrumbs";
 import { NewsRefreshButton } from "./news-refresh-button";
 import { OpenChatLink } from "./open-chat-link";
 import { publicPages } from "@/lib/seo";
@@ -46,7 +45,7 @@ export function VillageApp({
   const positions = useRef<Record<string, number>>({});
   const category = Object.hasOwn(publicPages, "/feed/" + id) ? id : "all";
   const feedPath = category === "all" ? "/feed" : "/feed/" + category;
-  const feedInfo = publicPages[feedPath as keyof typeof publicPages];
+  const feedTitle = publicPages[feedPath as keyof typeof publicPages].title;
   const [feedError, setFeedError] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   useEffect(() => {
@@ -83,12 +82,10 @@ export function VillageApp({
         (initialCategory === category ? initialFeed : undefined));
   const feed = (
     <>
-      <Breadcrumbs path={feedPath} />
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="page-title">{feedInfo.title}</h1>
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="page-title">{feedTitle}</h1>
         <NewsRefreshButton />
-      </div>
-      <p className="mb-4 text-sm text-muted">{feedInfo.description}</p>
+      </header>
       <FeedTabs selected={category} />
       {feedError && (
         <div role="alert">

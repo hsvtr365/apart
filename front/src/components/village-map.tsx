@@ -166,8 +166,8 @@ export function VillageMap({
               <button aria-pressed={todayOnly} onClick={() => changeFilters(true, food, market)}>오늘</button>
               <button aria-pressed={!todayOnly} onClick={() => changeFilters(false, food, market)}>모두</button>
             </div>
-            <button aria-pressed={food} onClick={() => changeFilters(todayOnly, !food, market)}>먹거리</button>
-            <button aria-pressed={market} onClick={() => changeFilters(todayOnly, food, !market)}>요일장</button>
+            <button className="category-food" aria-pressed={food} onClick={() => changeFilters(todayOnly, !food, market)}>먹거리</button>
+            <button className="category-market" aria-pressed={market} onClick={() => changeFilters(todayOnly, food, !market)}>요일장</button>
           </div>
           <div className="map-tools">
             <button
@@ -196,8 +196,8 @@ export function VillageMap({
                 <button
                   key={post.id}
                   type="button"
-                  className="map-marker map-marker-button demo-map-marker"
-                  aria-label={post.title + " 위치 정보"}
+                  className={`map-marker map-marker-button demo-map-marker category-${post.category.toLowerCase()}`}
+                  aria-label={`${categories[post.category]} · ${post.title} 위치 정보`}
                   aria-expanded={activeId === post.id}
                   style={{
                     left: `clamp(24px, ${post.mapX}%, calc(100% - 24px))`,

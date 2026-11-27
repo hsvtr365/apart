@@ -28,6 +28,8 @@ test("home details restore the same card and scroll position", async ({ page }) 
 
 test("closing a food post keeps the food feed selected", async ({ page }) => {
   await page.goto("/feed/food");
+  await expect(page.getByRole("heading", { name: "먹거리 소식" })).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "현재 위치" })).toHaveCount(0);
   const feed = page.getByRole("navigation", { name: "피드 분류" });
   const card = page.locator(".feed-card-content").first();
   // A completed refresh confirms that the first click will be handled by the client router.
@@ -114,6 +116,11 @@ test("life reports use publication dates and appear in the life feed", async ({ 
 test("map filters survive reload and the place list works with a keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/map");
+  const foodPin = page.locator(".map-marker.category-food").first();
+  const marketPin = page.locator(".map-marker.category-market").first();
+  expect(await foodPin.evaluate((pin) => getComputedStyle(pin).color)).not.toBe(
+    await marketPin.evaluate((pin) => getComputedStyle(pin).color),
+  );
   await page.getByRole("button", { name: "모두", exact: true }).click();
   await page.getByRole("button", { name: "요일장", exact: true }).click();
   await expect(page).toHaveURL(/period=all&category=food/);

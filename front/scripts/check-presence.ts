@@ -149,7 +149,8 @@ try {
     const { response, html } = await seoPage(path);
     assert.equal(response.status, 200, path);
     const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-    assert(visible.includes(post.body), "Body must be in SSR HTML: " + path);
+    const expectedText = path.startsWith("/feed") ? post.title : post.body;
+    assert(visible.includes(expectedText), "Expected text in SSR HTML: " + path);
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
     assert.equal(
       new URL(canonical ?? "", base).href,

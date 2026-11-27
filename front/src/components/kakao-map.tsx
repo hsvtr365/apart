@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import { isPublicationCategory, type Post } from "@/lib/types";
+import { categories, isPublicationCategory, type Post } from "@/lib/types";
 import { LoadingMask } from "./loading-mask";
 import { Icon } from "./icons";
 import { Minus, Plus } from "lucide-react";
@@ -45,8 +45,8 @@ function Pin({
   return node && createPortal(
     <button
       type="button"
-      className="map-marker map-marker-button"
-      aria-label={post.title + " 위치 정보"}
+      className={`map-marker map-marker-button category-${post.category.toLowerCase()}`}
+      aria-label={`${categories[post.category]} · ${post.title} 위치 정보`}
       aria-expanded={selected}
       onFocus={(event) => {
         if (!event.currentTarget.matches(":focus-visible")) return;

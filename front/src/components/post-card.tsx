@@ -1,42 +1,37 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { Icon } from "./icons";
 import { ImageViewer } from "./image-viewer";
 import { Presence } from "./presence";
 import { PostActions } from "./post-actions";
-import { PostImages } from "./post-images";
 import { PostLink } from "./post-link";
 import { scheduleLabel } from "@/lib/schedule-label";
 import { useVillage } from "./store";
 import { visitScheduleStatus } from "@/lib/freshness";
+import { thumbnailUrl } from "@/lib/images";
 import { categories, clock, isPublicationCategory, type Post } from "@/lib/types";
 
 export function PostCard({ post }: { post: Post }) {
   const { now, data } = useVillage();
-  const [photoIndex, setPhotoIndex] = useState(0);
-  const photos = post.imageUrls?.length
-    ? post.imageUrls
-    : post.imageUrl
-      ? [post.imageUrl]
-      : [];
+  const photo = post.imageUrls?.[0] ?? post.imageUrl;
   const visit = visitScheduleStatus(post, new Date(now));
   const schedule = scheduleLabel(post, false);
   const publication = isPublicationCategory(post.category);
   return (
     <article className="post feed-card">
       <div
-        className={`feed-card-main ${photos.length ? "feed-card-with-photo" : ""}`}
+        className={`feed-card-main ${photo ? "feed-card-with-photo" : ""}`}
       >
-        {photos.length > 0 && (
+        {photo && (
           <div className="feed-card-photo">
-            <PostImages
-              urls={photos}
-              alt={post.title}
+            <PostLink
+              className="feed-card-thumbnail"
               postId={post.id}
-              onIndexChange={setPhotoIndex}
-            />
+              aria-label={post.title + " 사진으로 상세 보기"}
+            >
+              <img src={thumbnailUrl(photo)!} alt="" loading="lazy" decoding="async" />
+            </PostLink>
             <div className="feed-photo-tools">
               {!publication &&
                 (data?.mode === "demo"
@@ -52,15 +47,7 @@ export function PostCard({ post }: { post: Post }) {
                     <Icon name="pin" />
                   </Link>
                 )}
-              <div className="ml-auto">
-                <ImageViewer
-                  src={photos[0]}
-                  sources={photos}
-                  alt={post.title}
-                  buttonOnly
-                  initialIndex={photoIndex}
-                />
-              </div>
+              <ImageViewer src={photo} alt={post.title} buttonOnly />
             </div>
           </div>
         )}
@@ -86,7 +73,6 @@ export function PostCard({ post }: { post: Post }) {
             aria-label={post.title + " 상세 보기"}
           >
             <h3>{post.title}</h3>
-            <p>{post.body}</p>
           </PostLink>
           {schedule && (
             <p className="feed-card-schedule">
