@@ -40,7 +40,8 @@ export function PostDetail({
     ? { ...page.value, comments: page.items }
     : (initialPost ?? null);
   const next = page?.nextCursor;
-  const dialogProps = useDetailDialog(onClose);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const dialogProps = useDetailDialog(onClose, closeButton);
   const close = useRef(onClose);
   close.current = onClose;
   return (
@@ -85,7 +86,7 @@ export function PostDetail({
               </div>
             )}
           <OpenChatLink />
-          <button className="icon-btn" aria-label="상세 닫기" onClick={onClose} autoFocus>
+          <button ref={closeButton} className="icon-btn" aria-label="상세 닫기" onClick={onClose}>
             <Icon name="close" />
           </button>
         </div>

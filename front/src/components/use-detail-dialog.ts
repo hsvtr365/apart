@@ -4,10 +4,14 @@ import {
   useRef,
   type MouseEvent,
   type PointerEvent,
+  type RefObject,
   type SyntheticEvent,
 } from "react";
 
-export function useDetailDialog(onClose: () => void) {
+export function useDetailDialog(
+  onClose: () => void,
+  initialFocus?: RefObject<HTMLElement | null>,
+) {
   const ref = useRef<HTMLDialogElement>(null);
   const backdropPressed = useRef(false);
   const outside = (
@@ -29,6 +33,7 @@ export function useDetailDialog(onClose: () => void) {
       // SSR detail is visible without JavaScript; upgrade it to a modal on hydration.
       if (element.open) element.close();
       element.showModal();
+      initialFocus?.current?.focus({ preventScroll: true });
     }
     return () => {
       element?.close();

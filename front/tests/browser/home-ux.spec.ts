@@ -39,6 +39,7 @@ test("closing a food post keeps the food feed selected", async ({ page }) => {
   await expect(dialog).toBeVisible();
   const chat = dialog.getByRole("link", { name: "단톡방", exact: true });
   await expect(chat).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "상세 닫기" })).toBeFocused();
   await expect(chat).toHaveAttribute("href", "https://open.kakao.com/o/gG05eXOi");
   await expect(chat).toHaveText("");
   await page.getByRole("button", { name: "상세 닫기" }).click();
