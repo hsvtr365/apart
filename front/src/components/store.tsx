@@ -39,7 +39,7 @@ type Store = {
   error: string;
   message: string;
   busy: boolean;
-  reload: () => Promise<void>;
+  reload: (announce?: boolean) => Promise<void>;
   notify: (s: string) => void;
   act: (kind: string, id?: string, payload?: unknown) => Promise<void>;
   create: (input: PostInput) => Promise<string>;
@@ -97,13 +97,14 @@ export function Provider({
     setFeeds(value);
   }, []);
   const reload = useCallback(
-    () =>
+    (announce = false) =>
       enqueue(async () => {
         try {
           const day = todayContext().today;
           const value = await request<Bootstrap>("/api/bootstrap");
           if (value.mode === "demo") {
             if (!dataRef.current) setData(value);
+              if (announce) setMessage("소식을 새로고침했어요.");
             return;
           }
           const caches: Record<string, Feed> = {};
@@ -145,6 +146,7 @@ export function Provider({
           setNow(Date.now());
           setRevision((value) => value + 1);
           setError("");
+          if (announce) setMessage("소식을 새로고침했어요.");
         } catch (e) {
           if (dataRef.current)
             setMessage("새로고침 실패: " + (e as Error).message);

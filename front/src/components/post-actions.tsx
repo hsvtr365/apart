@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { PostLink } from "./post-link";
 import { useVillage } from "./store";
 import { Icon } from "./icons";
 import type { Post } from "@/lib/types";
@@ -34,14 +34,14 @@ export function PostActions({ post }: { post: Post }) {
         <Icon name="heart" fill={post.liked ? "currentColor" : "none"} />
         <span>{post.likes}</span>
       </button>
-      <Link
-        href={"/post/" + post.id}
+      <PostLink
+        postId={post.id}
         className="icon-btn"
         aria-label="댓글 보기"
       >
         <Icon name="comment" />
         <span>{post.commentCount}</span>
-      </Link>
+      </PostLink>
       <button
         className="icon-btn ml-auto"
         onClick={share}

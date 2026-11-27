@@ -7,13 +7,14 @@ import { VillageMap } from "./village-map";
 import { categories, type Post } from "@/lib/types";
 import { sources } from "@/lib/sources";
 import { InstagramEmbed } from "./instagram-embed";
+import { PostLink } from "./post-link";
 import { isTodayNews } from "@/lib/map-filter";
+import { scheduleLabel } from "@/lib/schedule-label";
 import {
   Bell,
   Building2,
   ChevronLeft,
   ChevronRight,
-  Expand,
   ExternalLink,
   LayoutGrid,
   MapPin,
@@ -24,6 +25,13 @@ import {
   Store,
   TrendingUp,
 } from "lucide-react";
+const noticeDate = new Intl.DateTimeFormat("ko-KR", {
+  month: "long",
+  day: "numeric",
+  timeZone: "Asia/Seoul",
+});
+const newsIcons = { FOOD: Utensils, MARKET: Store, NOTICE: Bell };
+
 export function FeedTabs({ selected = "all" }: { selected?: string }) {
   return (
     <nav className="tabs" aria-label="피드 분류">
@@ -52,23 +60,21 @@ export function FeedTabs({ selected = "all" }: { selected?: string }) {
     </nav>
   );
 }
-function HomeNewsSection({
-  title,
-  icon: SectionIcon,
-  posts,
-  emptyText,
-}: {
-  title: string;
-  icon: typeof Megaphone;
-  posts: Post[];
-  emptyText: string;
-}) {
+function HomeNewsSection({ posts }: { posts: Post[] }) {
   const roller = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [canScroll, setCanScroll] = useState(false);
   const [scrollEdges, setScrollEdges] = useState({ start: true, end: false });
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const interacting = useRef(false);
+  const [range, setRange] = useState("");
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    setPlaying(!motion.matches);
+    const stopForReducedMotion = () => {
+      if (motion.matches) setPlaying(false);
+    };
+    motion.addEventListener("change", stopForReducedMotion);
+    return () => motion.removeEventListener("change", stopForReducedMotion);
+  }, []);
   useEffect(() => {
     const el = roller.current;
     if (!el) return;
@@ -79,19 +85,36 @@ function HomeNewsSection({
         start: el.scrollLeft <= 1,
         end: el.scrollLeft >= max - 1,
       });
+      const bounds = el.getBoundingClientRect();
+      const readable = Array.from(el.children).flatMap((card, index) => {
+        const { left, right, width } = card.getBoundingClientRect();
+        const visible =
+          Math.min(bounds.right, right) - Math.max(bounds.left, left);
+        return visible >= width / 2 ? [index + 1] : [];
+      });
+      const first = readable[0];
+      const last = readable.at(-1);
+      setRange(first === last ? String(first ?? "") : `${first}–${last}`);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
-    return () => observer.disconnect();
+    el.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", update);
+    };
   }, [posts.length]);
   function move(step: number, automatic = false) {
     const el = roller.current;
     if (!el) return;
-    const width = (el.firstElementChild as HTMLElement)?.offsetWidth || 250;
+    const first = el.children[0] as HTMLElement | undefined;
+    const second = el.children[1] as HTMLElement | undefined;
+    if (!first || !second) return;
+    const stride = second.offsetLeft - first.offsetLeft;
     const max = el.scrollWidth - el.clientWidth;
-    let next = Math.max(0, Math.min(max, el.scrollLeft + (width + 12) * step));
+    let next = Math.max(0, Math.min(max, el.scrollLeft + stride * step));
     if (automatic && step > 0 && el.scrollLeft >= max - 1) next = 0;
     el.scrollTo({
       left: next,
@@ -101,55 +124,60 @@ function HomeNewsSection({
     });
   }
   useEffect(() => {
+    if (!canScroll || !playing) return;
     const timer = setInterval(() => {
-      if (
-        canScroll &&
-        !paused &&
-        !interacting.current &&
-        !document.hidden &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
-      )
-        move(1, true);
+      const hovering =
+        matchMedia("(hover: hover)").matches && roller.current?.matches(":hover");
+      if (!document.hidden && !hovering) move(1, true);
     }, 5500);
     return () => clearInterval(timer);
-  }, [canScroll, paused]);
+  }, [canScroll, playing]);
   return (
-    <>
+    <section aria-labelledby="home-news-heading">
       <div className="home-section-heading">
-        <h2>
-          <SectionIcon size={23} strokeWidth={2.5} aria-hidden="true" />
-          {title}
+        <h2 id="home-news-heading">
+          <Megaphone size={23} strokeWidth={2.5} aria-hidden="true" />
+          단지 소식
         </h2>
         {canScroll && (
           <div className="news-controls">
             <button
+              type="button"
               className="carousel-arrow"
-              aria-label={`${title} 이전 소식`}
+              aria-label="이전 소식"
               disabled={scrollEdges.start}
-              onClick={() => move(-1)}
+              onClick={() => {
+                setPlaying(false);
+                move(-1);
+              }}
             >
               <ChevronLeft size={20} aria-hidden="true" />
             </button>
-            <span className="carousel-count" aria-live="polite">
-              {currentIndex + 1} / {posts.length}
+            <span className="carousel-count" aria-live={playing ? "off" : "polite"}>
+              {range} / {posts.length}
             </span>
             <button
+              type="button"
               className="carousel-arrow"
-              aria-label={`${title} 다음 소식`}
+              aria-label="다음 소식"
               disabled={scrollEdges.end}
-              onClick={() => move(1)}
+              onClick={() => {
+                setPlaying(false);
+                move(1);
+              }}
             >
               <ChevronRight size={20} aria-hidden="true" />
             </button>
             <button
+              type="button"
               className="carousel-toggle"
-              aria-label={paused ? "자동 넘김 재생" : "자동 넘김 멈춤"}
-              onClick={() => setPaused(!paused)}
+              aria-label={playing ? "자동 넘김 멈춤" : "자동 넘김 재생"}
+              onClick={() => setPlaying((value) => !value)}
             >
-              {paused ? (
-                <Play size={17} aria-hidden="true" />
-              ) : (
+              {playing ? (
                 <Pause size={17} aria-hidden="true" />
+              ) : (
+                <Play size={17} aria-hidden="true" />
               )}
             </button>
           </div>
@@ -158,94 +186,57 @@ function HomeNewsSection({
       <div
         className="news-roller"
         ref={roller}
-        onScroll={() => {
-          const el = roller.current;
-          if (!el) return;
-          const max = el.scrollWidth - el.clientWidth;
-          setScrollEdges({
-            start: el.scrollLeft <= 1,
-            end: el.scrollLeft >= max - 1,
-          });
-          const step =
-            ((el.firstElementChild as HTMLElement)?.offsetWidth || 250) + 12;
-          setCurrentIndex(
-            Math.min(posts.length - 1, Math.round(el.scrollLeft / step)),
-          );
-        }}
-        onPointerEnter={() => (interacting.current = true)}
-        onPointerLeave={() => (interacting.current = false)}
-        onFocus={() => (interacting.current = true)}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget))
-            interacting.current = false;
-        }}
-        onTouchStart={() => setPaused(true)}
-        onTouchEnd={() => setPaused(false)}
+        onFocus={() => setPlaying(false)}
+        onPointerDown={() => setPlaying(false)}
       >
-        {posts.map((p) => (
-          <Link
-            href={"/post/" + p.id}
-            scroll={false}
-            className={
-              "news-card" + (p.category === "NOTICE" ? " news-card-notice" : "")
-            }
-            key={p.id}
-          >
-            {p.category === "NOTICE" ? (
-              <>
-                <div className="notice-card-date">
-                  {p.noticeEndDate &&
-                    (() => {
-                      const date = new Date(`${p.noticeEndDate}T12:00:00`);
-                      return (
-                        <>
-                          <small>{date.getMonth() + 1}월</small>
-                          <b>{date.getDate()}</b>
-                          <small>까지</small>
-                        </>
-                      );
-                    })()}
-                </div>
-                <div className="notice-card-content">
-                  <div className="notice-card-title-row">
-                    <b className="news-card-title">{p.title}</b>
-                    <ChevronRight
-                      className="notice-card-arrow"
-                      size={16}
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <p className="news-card-body">{p.body}</p>
-                </div>
-              </>
-            ) : (
-              <>
+        {posts.map((post) => {
+          const CategoryIcon = newsIcons[post.category];
+          const notice = post.category === "NOTICE";
+          const schedule = notice ? "" : scheduleLabel(post);
+          return (
+            <PostLink
+              postId={post.id}
+              className={notice ? "news-card news-card-notice" : "news-card"}
+              key={post.id}
+            >
+              <div className="news-card-copy">
                 <span
-                  className={`news-card-category news-${p.category.toLowerCase()}`}
+                  className={`news-card-category news-${post.category.toLowerCase()}`}
                 >
-                  {p.category === "FOOD" ? (
-                    <Utensils size={15} aria-hidden="true" />
-                  ) : (
-                    <Store size={15} aria-hidden="true" />
-                  )}
-                  {categories[p.category]}
+                  <CategoryIcon size={15} aria-hidden="true" />
+                  {categories[post.category]}
                 </span>
-                <b className="news-card-title">{p.title}</b>
-                <p className="news-card-body">{p.body}</p>
+                <b className="news-card-title">{post.title}</b>
+                {notice && post.noticeEndDate && (
+                  <time dateTime={post.noticeEndDate} className="notice-card-date">
+                    {noticeDate.format(new Date(post.noticeEndDate))}까지 게시
+                  </time>
+                )}
+                {schedule && <span className="news-card-schedule">{schedule}</span>}
+                <p className="news-card-body">{post.body}</p>
+              </div>
+              {notice ? (
+                <ChevronRight className="notice-card-arrow" size={18} aria-hidden="true" />
+              ) : (
                 <span
                   className="news-card-image"
                   aria-hidden="true"
                   style={{
-                    backgroundImage: `url("${thumbnailUrl(p.imageUrl) || (p.category === "MARKET" ? "/market.svg" : "/food.svg")}")`,
+                    backgroundImage: `url("${thumbnailUrl(post.imageUrl) || (post.category === "MARKET" ? "/market.svg" : "/food.svg")}")`,
                   }}
                 />
-              </>
-            )}
-          </Link>
-        ))}
+              )}
+            </PostLink>
+          );
+        })}
       </div>
-      {!posts.length && <div className="empty">{emptyText}</div>}
-    </>
+      {!posts.length && (
+        <div className="empty">
+          오늘 방문 일정과 게시 중인 공고가 없어요.{" "}
+          <Link href="/feed" className="text-brand underline">지난 소식 보기</Link>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -256,14 +247,15 @@ export function Home() {
     data.mode === "demo"
       ? data.posts.filter((p) => isTodayNews(p))
       : (data.todayPosts ?? []);
-  const mapPosts =
-    data.mode === "demo" ? todayEligible : (data.todayPosts ?? []);
-  const todayPosts = todayEligible
-    .filter((p) => p.category !== "NOTICE")
+  const [firstVisit, ...otherVisits] = todayEligible
+    .filter((post) => post.category !== "NOTICE")
     .slice(0, 8);
-  const notices = todayEligible
-    .filter((p) => p.category === "NOTICE")
+  const [firstNotice, ...otherNotices] = todayEligible
+    .filter((post) => post.category === "NOTICE")
     .slice(0, 8);
+  const news = [firstVisit, firstNotice, ...otherVisits, ...otherNotices].filter(
+    (post): post is Post => post !== undefined,
+  );
   function group(start: number, end: number) {
     return (
       <div className="grid md:grid-cols-2 md:gap-x-6">
@@ -301,21 +293,10 @@ export function Home() {
           생활정보 이용 안내·자주 묻는 질문
         </Link>
       </div>
+      <HomeNewsSection posts={news} />
       <div className="pt-3">
-        <VillageMap posts={mapPosts} />
+        <VillageMap posts={todayEligible} />
       </div>
-      <HomeNewsSection
-        title="오늘의 소식"
-        icon={Megaphone}
-        posts={todayPosts}
-        emptyText="오늘 예정된 소식이 없어요."
-      />
-      <HomeNewsSection
-        title="공고"
-        icon={Bell}
-        posts={notices}
-        emptyText="진행 중인 공고가 없어요."
-      />
       <div className="home-section-heading">
         <h2>
           <TrendingUp size={23} strokeWidth={2.5} aria-hidden="true" />

@@ -1,40 +1,27 @@
 /// <reference types="kakao.maps.d.ts" />
 "use client";
 import Script from "next/script";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import type { Post } from "@/lib/types";
-import { Presence } from "./presence";
 import { LoadingMask } from "./loading-mask";
 import { Icon } from "./icons";
-import { ChevronRight, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 
 export type MapPoint = { latitude: number; longitude: number };
 function Pin({
   map,
   post,
   selected,
-  zoomed,
+  onSelect,
 }: {
   map: kakao.maps.Map;
   post: Post;
-  selected?: boolean;
-  zoomed: boolean;
+  selected: boolean;
+  onSelect: (id: string, button: HTMLButtonElement) => void;
 }) {
-  const router = useRouter();
   const [node, setNode] = useState<HTMLElement | null>(null);
-  const [open, setOpen] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelClose = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = null;
-  };
-  useEffect(() => () => cancelClose(), []);
   const overlayRef = useRef<kakao.maps.CustomOverlay | null>(null);
-  const expanded = zoomed || !!selected || open || hovered;
   useEffect(() => {
     const content = document.createElement("div");
     const overlay = new kakao.maps.CustomOverlay({
@@ -42,99 +29,58 @@ function Pin({
       content,
       clickable: true,
       position: new kakao.maps.LatLng(post.latitude!, post.longitude!),
-      // Anchor the coordinate directly; CSS aligns the portal after it renders.
       xAnchor: 0,
       yAnchor: 0,
-      zIndex: selected ? 2 : 1,
     });
     overlayRef.current = overlay;
     setNode(content);
-    const dismiss = () => setOpen(false);
-    kakao.maps.event.addListener(map, "click", dismiss);
     return () => {
       overlay.setMap(null);
       overlayRef.current = null;
-      kakao.maps.event.removeListener(map, "click", dismiss);
     };
-  }, [map, post.latitude, post.longitude, selected]);
+  }, [map, post.latitude, post.longitude]);
   useEffect(() => {
-    overlayRef.current?.setZIndex(hovered || open || selected ? 10 : 1);
-  }, [hovered, open, selected]);
-  return (
-    node &&
-    createPortal(
-      <div
-        className={"map-marker" + (expanded ? " expanded" : "")}
-        onMouseEnter={() => {
-          cancelClose();
-          setHovered(true);
-        }}
-        onMouseLeave={() => {
-          cancelClose();
-          closeTimer.current = setTimeout(() => setHovered(false), 200);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            cancelClose();
-            setOpen(false);
-            setHovered(false);
-          }
-        }}
-      >
-        <button
-          type="button"
-          className="map-marker-button"
-          aria-label={post.title + " 위치 정보"}
-          aria-expanded={expanded}
-          aria-controls={"map-info-" + post.id}
-          onClick={() => setOpen(true)}
-          onFocus={() => setOpen(true)}
-        >
-          <Icon name="pin" width="36" height="36" />
-        </button>
-        <div
-          id={"map-info-" + post.id}
-          className="map-pin-card"
-          hidden={!expanded}
-        >
-          <Link
-            href={"/post/" + post.id}
-            onClickCapture={(event) => {
-              event.preventDefault();
-              router.push("/post/" + post.id, { scroll: false });
-            }}
-            className={"map-callout-title " + (selected ? "selected" : "")}
-            title={post.title}
-          >
-            <span>{post.title}</span>
-            <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-          </Link>
-          {post.category === "FOOD" && (
-            <div className="map-callout-actions">
-              <Presence post={post} map />
-            </div>
-          )}
-        </div>
-      </div>,
-      node,
-    )
+    overlayRef.current?.setZIndex(selected ? 10 : 1);
+  }, [node, selected]);
+  return node && createPortal(
+    <button
+      type="button"
+      className="map-marker map-marker-button"
+      aria-label={post.title + " 위치 정보"}
+      aria-expanded={selected}
+      onFocus={(event) => {
+        if (!event.currentTarget.matches(":focus-visible")) return;
+        const point = overlayRef.current?.getPosition();
+        if (point && !map.getBounds().contain(point)) map.setCenter(point);
+      }}
+      onClick={(event) => onSelect(post.id, event.currentTarget)}
+    >
+      <Icon name="pin" width="36" height="36" />
+    </button>,
+    node,
   );
 }
 
 export function KakaoMap({
   posts = [],
   selected,
+  onSelect,
+  onDismiss,
   point,
   onPick,
 }: {
   posts?: Post[];
   selected?: string;
+  onSelect?: (id: string, button: HTMLButtonElement) => void;
+  onDismiss?: () => void;
   point?: MapPoint | null;
   onPick?: (point: MapPoint) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const pick = useRef(onPick);
   pick.current = onPick;
+  const dismiss = useRef(onDismiss);
+  dismiss.current = onDismiss;
   const [ready, setReady] = useState(false);
   const [map, setMap] = useState<kakao.maps.Map | null>(null);
   const [level, setLevel] = useState(3);
@@ -164,6 +110,7 @@ export function KakaoMap({
           instance,
           "click",
           (e: { latLng: kakao.maps.LatLng }) => {
+            dismiss.current?.();
             pick.current?.({
               latitude: e.latLng.getLat(),
               longitude: e.latLng.getLng(),
@@ -200,11 +147,13 @@ export function KakaoMap({
     map.panTo(marker.getPosition());
     return () => marker.setMap(null);
   }, [map, point]);
+  const location = posts.find((p) => p.id === selected);
+  const latitude = location?.latitude;
+  const longitude = location?.longitude;
   useEffect(() => {
-    const post = posts.find((p) => p.id === selected);
-    if (map && post?.latitude != null && post.longitude != null)
-      map.panTo(new kakao.maps.LatLng(post.latitude, post.longitude));
-  }, [map, selected, posts]);
+    if (map && latitude != null && longitude != null)
+      map.panTo(new kakao.maps.LatLng(latitude, longitude));
+  }, [map, selected, latitude, longitude]);
   return (
     <>
       {key && (
@@ -236,7 +185,7 @@ export function KakaoMap({
       {key && !map && !error && (
         <LoadingMask overlay />
       )}
-      {map &&
+      {map && onSelect &&
         posts
           .filter(
             (p) =>
@@ -250,7 +199,7 @@ export function KakaoMap({
               map={map}
               post={p}
               selected={p.id === selected}
-              zoomed={level <= 3}
+              onSelect={onSelect}
             />
           ))}
       {map && (

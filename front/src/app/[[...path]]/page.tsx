@@ -68,6 +68,7 @@ export default async function Page({ params }: Props) {
         />
       )}
       <VillageApp
+        path={pathname}
         initialPost={post}
         initialFeed={feed}
         initialCategory={category}

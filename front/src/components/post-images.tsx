@@ -1,17 +1,17 @@
 "use client";
 import { thumbnailUrl } from "@/lib/images";
-import Link from "next/link";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PostLink } from "./post-link";
 export function PostImages({
   urls,
   alt,
-  href,
+  postId,
   onIndexChange,
 }: {
   urls: string[];
   alt: string;
-  href?: string;
+  postId?: string;
   onIndexChange?: (index: number) => void;
 }) {
   const [index, setIndex] = useState(0);
@@ -23,14 +23,13 @@ export function PostImages({
   const source = thumbnailUrl(urls[current])!;
   return (
     <div className="post-image-gallery">
-      {href ? (
-        <Link
-          href={href}
-          scroll={false}
+      {postId ? (
+        <PostLink
+          postId={postId}
           aria-label={alt + " 사진으로 상세 보기"}
         >
           <img src={source} alt={alt} loading="lazy" decoding="async" />
-        </Link>
+        </PostLink>
       ) : (
         <img src={source} alt={alt} loading="lazy" decoding="async" />
       )}

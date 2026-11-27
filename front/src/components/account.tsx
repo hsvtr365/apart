@@ -5,6 +5,7 @@ import { usePagedList } from "./use-paged-list";
 import { LoadingMask } from "./loading-mask";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { PostLink } from "./post-link";
 import { useSearchParams } from "next/navigation";
 import { useVillage, request } from "./store";
 import { categories, type Post } from "@/lib/types";
@@ -237,8 +238,8 @@ export function Account() {
           ) : tab === "received" ? (
             <>
               {data.notifications.map((n) => (
-                <Link
-                  href={"/post/" + n.postId}
+                <PostLink
+                  postId={n.postId}
                   className="row"
                   key={n.id}
                   onClick={() =>
@@ -251,7 +252,7 @@ export function Account() {
                   </b>
                   <p className="my-1">{n.body}</p>
                   <small>{!n.readAt ? "새 댓글 · " : ""}댓글과 원문 보기</small>
-                </Link>
+                </PostLink>
               ))}
               {!data.notifications.length && (
                 <div className="empty">
@@ -266,14 +267,14 @@ export function Account() {
                   p.comments
                     .filter((c) => c.authorId === user.id)
                     .map((c) => (
-                      <Link className="row" key={c.id} href={"/post/" + p.id}>
+                      <PostLink className="row" key={c.id} postId={p.id}>
                         <b>{p.title}</b>
                         <p className="my-1 line-clamp-2">{c.body}</p>
                         <small>댓글과 원문 보기</small>
-                      </Link>
+                      </PostLink>
                     ))
                 ) : (
-                  <Link className="row" key={p.id} href={"/post/" + p.id}>
+                  <PostLink className="row" key={p.id} postId={p.id}>
                     <div className="flex items-center justify-between gap-2">
                       <b>
                         {p.adminDeleted && (
@@ -291,7 +292,7 @@ export function Account() {
                     <small>
                       {categories[p.category]} · 댓글 {p.commentCount}
                     </small>
-                  </Link>
+                  </PostLink>
                 ),
               )}
               {!rows.length && (

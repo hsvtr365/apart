@@ -9,6 +9,7 @@ import { Icon } from "./icons";
 import { PostStatus } from "./post-status";
 import { DetailPhotos } from "./detail-photos";
 import { LoadingMask } from "./loading-mask";
+import { OpenChatLink } from "./open-chat-link";
 import type { Post } from "@/lib/types";
 export function PostDetail({
   id,
@@ -83,7 +84,8 @@ export function PostDetail({
                   )}
               </div>
             )}
-          <button className="icon-btn" aria-label="상세 닫기" onClick={onClose}>
+          <OpenChatLink />
+          <button className="icon-btn" aria-label="상세 닫기" onClick={onClose} autoFocus>
             <Icon name="close" />
           </button>
         </div>

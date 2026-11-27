@@ -35,10 +35,10 @@ export function PostStatus({ post }: { post: Post }) {
         <>
           <div className="detail-status-top">
             <span
-              className={`visit-status-tag ${status.schedule === "오늘와요" ? "visit-today" : "visit-not-today"}`}
+              className={`visit-status-tag ${status.schedule === "오늘 방문 예정" ? "visit-today" : "visit-not-today"}`}
             >
               <span aria-hidden="true">●</span>{" "}
-              {status.schedule === "오늘와요" ? "오늘 와요" : "오늘 안와요"}
+              {status.schedule}
             </span>
             {post.category === "FOOD" && (
               <button

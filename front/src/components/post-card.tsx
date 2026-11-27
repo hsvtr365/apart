@@ -7,9 +7,10 @@ import { ImageViewer } from "./image-viewer";
 import { Presence } from "./presence";
 import { PostActions } from "./post-actions";
 import { PostImages } from "./post-images";
+import { PostLink } from "./post-link";
 import { scheduleLabel } from "@/lib/schedule-label";
 import { useVillage } from "./store";
-import { occursToday } from "@/lib/map-filter";
+import { visitScheduleStatus } from "@/lib/freshness";
 import { categories, clock, type Post } from "@/lib/types";
 
 export function PostCard({ post }: { post: Post }) {
@@ -20,7 +21,7 @@ export function PostCard({ post }: { post: Post }) {
     : post.imageUrl
       ? [post.imageUrl]
       : [];
-  const today = occursToday(post, new Date(now));
+  const visit = visitScheduleStatus(post, new Date(now));
   const schedule = scheduleLabel(post, false);
   return (
     <article className="post feed-card">
@@ -32,7 +33,7 @@ export function PostCard({ post }: { post: Post }) {
             <PostImages
               urls={photos}
               alt={post.title}
-              href={"/post/" + post.id}
+              postId={post.id}
               onIndexChange={setPhotoIndex}
             />
             <div className="feed-photo-tools">
@@ -66,9 +67,9 @@ export function PostCard({ post }: { post: Post }) {
           <div className="feed-card-meta">
             {post.category !== "NOTICE" && (
               <span
-                className={`visit-status-tag ${today ? "visit-today" : "visit-not-today"}`}
+                className={`visit-status-tag ${visit === "오늘 방문 예정" ? "visit-today" : "visit-not-today"}`}
               >
-                {today ? "오늘 와요" : "오늘 안와요"}
+                {visit}
               </span>
             )}
             <time dateTime={post.createdAt}>{clock(post.createdAt)}</time>
@@ -78,15 +79,14 @@ export function PostCard({ post }: { post: Post }) {
               {categories[post.category]}
             </span>
           </div>
-          <Link
-            href={"/post/" + post.id}
-            scroll={false}
+          <PostLink
+            postId={post.id}
             className="feed-card-content"
             aria-label={post.title + " 상세 보기"}
           >
             <h3>{post.title}</h3>
             <p>{post.body}</p>
-          </Link>
+          </PostLink>
           {schedule && (
             <p className="feed-card-schedule">
               <CalendarDays size={13} aria-hidden="true" />

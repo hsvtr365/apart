@@ -7,8 +7,9 @@ import { clock } from "../src/lib/types";
 const now = new Date("2026-10-12T03:00:00Z");
 const food = { ...demoData().posts[0], category: "FOOD" as const, scheduleType: "WEEKLY" as const, weekdays: [], seasons: [], presence: null, observedAt: null };
 test("visit labels follow the schedule, independently of reports", () => {
-  assert.deepEqual(postStatus(food, now), { schedule: "오늘와요", observation: "아직 제보가 없어요." });
-  assert.equal(postStatus({ ...food, weekdays: [4] }, now).schedule, "오늘 안와요");
+  assert.deepEqual(postStatus(food, now), { schedule: "방문 요일 미정", observation: "아직 제보가 없어요." });
+  assert.equal(postStatus({ ...food, weekdays: [0] }, now).schedule, "오늘 방문 예정");
+  assert.equal(postStatus({ ...food, weekdays: [4] }, now).schedule, "오늘 일정 없음");
 });
 test("stale means at least four weeks, including the exact boundary", () => {
   const timestamp = new Date(now.getTime() - STALE_REPORT_MS).toISOString();

@@ -7,7 +7,7 @@ test("React screens, report, profile and comments", async ({ page }) => {
     route.fulfill({ json: demoData() }),
   );
   await page.goto("/");
-  await expect(page.getByText("오늘의 소식", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "단지 소식" })).toBeVisible();
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of ["/feed", "/map", "/report", "/my"]) {

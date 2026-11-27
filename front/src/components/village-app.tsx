@@ -12,6 +12,8 @@ import { PostDetail } from "./post-detail";
 import { LoadingMask } from "./loading-mask";
 import { SiteGuide } from "./site-guide";
 import { Breadcrumbs } from "./breadcrumbs";
+import { NewsRefreshButton } from "./news-refresh-button";
+import { OpenChatLink } from "./open-chat-link";
 import { publicPages } from "@/lib/seo";
 import type { Post } from "@/lib/types";
 import {
@@ -22,10 +24,12 @@ import {
   UserRound,
 } from "lucide-react";
 export function VillageApp({
+  path,
   initialPost,
   initialFeed,
   initialCategory,
 }: {
+  path: string;
   initialPost?: Post | null;
   initialFeed?: { posts: Post[]; nextCursor: string | null };
   initialCategory?: string;
@@ -33,17 +37,12 @@ export function VillageApp({
   const { data, error, message, reload, more, notify, feeds, loadFeed } =
     useVillage();
   const router = useRouter();
-  const path = usePathname();
-  const postId = path.startsWith("/post/") ? path.split("/")[2] : undefined;
-  const background = useRef(postId ? "/feed" : path);
-  const hasBackground = useRef(!postId);
-  if (!postId) {
-    background.current = path;
-    hasBackground.current = true;
-  }
-  const [section = "home", id] = background.current.split("/").filter(Boolean);
+  const pathname = usePathname();
+  const postId = pathname.startsWith("/post/") ? pathname.split("/")[2] : undefined;
+  const background = path.startsWith("/post/") ? "/feed" : path;
+  const [section = "home", id] = background.split("/").filter(Boolean);
   const scroll = useRef<HTMLDivElement>(null);
-  const previousBackground = useRef(background.current);
+  const previousBackground = useRef(background);
   const positions = useRef<Record<string, number>>({});
   const category = ["food", "notice", "market"].includes(id) ? id : "all";
   const feedPath = category === "all" ? "/feed" : "/feed/" + category;
@@ -56,11 +55,11 @@ export function VillageApp({
       void loadFeed(category).catch((e) => setFeedError(e.message));
   }, [section, category, loadFeed, data?.mode]);
   useLayoutEffect(() => {
-    if (previousBackground.current !== background.current) {
-      scroll.current?.scrollTo(0, positions.current[background.current] ?? 0);
-      previousBackground.current = background.current;
+    if (previousBackground.current !== background) {
+      scroll.current?.scrollTo(0, positions.current[background] ?? 0);
+      previousBackground.current = background;
     }
-  }, [path]);
+  }, [background]);
   const links = [
     ["/", HomeIcon, "홈"],
     ["/map", Map, "지도"],
@@ -85,7 +84,10 @@ export function VillageApp({
   const feed = (
     <>
       <Breadcrumbs path={feedPath} />
-      <h1 className="page-title">{feedInfo.title}</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="page-title">{feedInfo.title}</h1>
+        <NewsRefreshButton />
+      </div>
       <p className="mb-4 text-sm text-muted">{feedInfo.description}</p>
       <FeedTabs selected={category} />
       {feedError && (
@@ -136,19 +138,12 @@ export function VillageApp({
     <div className="app">
       {section === "home" && (
         <header className="shrink-0 border-b border-line">
-          <div className="mx-auto flex h-13 max-w-295 items-center justify-between px-4 md:px-8">
-            <h1 className="font-bold text-lg">
+          <div className="mx-auto flex h-13 max-w-295 items-center gap-2 px-4 md:px-8">
+            <h1 className="mr-auto font-bold text-lg">
               <Link href="/">햇빛마을20단지</Link>
             </h1>
-            <a
-              href="https://open.kakao.com/o/gG05eXOi"
-              className="open-chat-link"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <img src="/kakaotalk.png" width={24} height={24} alt="" />
-              단톡방
-            </a>
+            <NewsRefreshButton />
+            <OpenChatLink />
           </div>
         </header>
       )}
@@ -201,18 +196,6 @@ export function VillageApp({
           </main>
         )}
       </div>
-      {data &&
-        section !== "report" &&
-        section !== "my" &&
-        section !== "about" && (
-          <button
-            className="refresh-news"
-            onClick={() => void reload()}
-            aria-label="소식 새로고침"
-          >
-            ↻ 새로고침
-          </button>
-        )}
       <nav className="bottom-nav" aria-label="하단 주요 메뉴">
         {links.map(([href, NavIcon, label]) => {
           const active =
@@ -235,9 +218,13 @@ export function VillageApp({
           key={postId}
           id={postId}
           initialPost={initialPost?.id === postId ? initialPost : undefined}
-          onClose={() =>
-            hasBackground.current ? router.back() : router.replace("/feed")
-          }
+          onClose={() => {
+            const sameSite =
+              document.referrer &&
+              new URL(document.referrer).origin === window.location.origin;
+            if (pathname !== path || (sameSite && window.history.length > 1)) router.back();
+            else router.replace("/feed");
+          }}
         />
       )}
       <div role="status" aria-live="polite" className={message ? "toast" : ""}>
