@@ -4,7 +4,7 @@ import { BotError } from './errors.mjs';
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 export class SiteTunnel {
-  constructor({ launch = spawn } = {}) { this.launch = launch; this.child = null; this.nextAttempt = 0; this.stopped = false; }
+  constructor({ launch = spawn, port = 28006 } = {}) { if (![28006, 28007].includes(port)) throw new BotError("tunnel-port-invalid"); this.port = port; this.launch = launch; this.child = null; this.nextAttempt = 0; this.stopped = false; }
   async ensure() {
     if (this.stopped) return false;
     if (this.child && this.child.exitCode === null && !this.child.signalCode) return true;
@@ -12,20 +12,20 @@ export class SiteTunnel {
     const free = await new Promise(resolve => {
       const server = createServer();
       server.once('error', () => resolve(false));
-      server.listen({ host: '127.0.0.1', port: 28006, exclusive: true }, () => server.close(() => resolve(true)));
+      server.listen({ host: '127.0.0.1', port: this.port, exclusive: true }, () => server.close(() => resolve(true)));
     });
     if (!free) throw new BotError('tunnel-port-in-use');
     const child = this.launch('ssh', ['-N', '-o', 'HostName=100.92.167.33', '-o', 'BatchMode=yes',
       '-o', 'ConnectTimeout=10', '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=30',
       '-o', 'ServerAliveCountMax=3', '-o', 'ControlMaster=no', '-o', 'ControlPath=none',
-      '-L', '127.0.0.1:28006:127.0.0.1:28004', 'oci-heartlink-db'], { stdio: 'ignore' });
+      '-L', `127.0.0.1:${this.port}:127.0.0.1:28004`, 'oci-heartlink-db'], { stdio: 'ignore' });
     this.child = child;
     let failed = false;
     child.on('error', () => { failed = true; });
     for (let attempt = 0; attempt < 100 && !this.stopped; attempt++) {
       if (failed || child.exitCode !== null || child.signalCode) break;
       const ready = await new Promise(resolve => {
-        const socket = connect({ host: '127.0.0.1', port: 28006 });
+        const socket = connect({ host: '127.0.0.1', port: this.port });
         socket.once('connect', () => { socket.destroy(); resolve(true); });
         socket.once('error', () => resolve(false));
         socket.setTimeout(100, () => { socket.destroy(); resolve(false); });

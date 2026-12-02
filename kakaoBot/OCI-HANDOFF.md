@@ -16,7 +16,7 @@ Windows의 `D:\soloproject\jujeop.com2\front`에 작성된 봇 내부 API·migra
 
 1. `POST /api/internal/bot` 구현과 인증을 사이트에 배포할 수 있는 변경으로 준비한다. `Content-Type`으로 JSON 검색과 multipart 등록을 구분한다. 두 요청 모두 `Authorization: Bearer <APP_BOT_SECRET>`을 확인한다. 키가 없으면 비활성화하고, 임의의 일반 회원·관리자로 대체하지 않는다.
 2. 사이트 `APP_BOT_SECRET`, 전용 봇 작성자 User의 `BOT_AUTHOR_ID`를 설정하고 Mac `.env.mac`의 `APP_BOT_SECRET`을 동일하게 맞춘다. 비밀값은 채팅·로그·Git으로 전달하지 않는다. 전용 작성자 계정 생성·선정은 운영자가 결정한다.
-3. `BotPublication` migration을 준비하고 적용 절차를 검증한다. `requestKey`는 SHA-256 64자리이며 유일 인덱스로 보장한다. 같은 키 재요청은 최초 결과를 돌려주고, 게시물 생성과 키 기록을 하나의 DB 트랜잭션으로 처리한다. 동시 요청·커밋 후 응답 유실도 중복 게시물을 만들면 안 된다.
+3. `BotPublica  tion` migration을 준비하고 적용 절차를 검증한다. `requestKey`는 SHA-256 64자리이며 유일 인덱스로 보장한다. 같은 키 재요청은 최초 결과를 돌려주고, 게시물 생성과 키 기록을 하나의 DB 트랜잭션으로 처리한다. 동시 요청·커밋 후 응답 유실도 중복 게시물을 만들면 안 된다.
 4. 이미지 검사는 기존 업로드 코드와 sharp 검증을 재사용한다. 최대 6장, 장당 8MiB, 합계 16MiB. MIME/실제 이미지 형식/픽셀 제한을 확인하고 이미지 중복 후보를 찾는다. 트랜잭션 실패 때 임시 업로드를 정리한다.
 5. 검색과 중복 후보 응답 모두 `hidden=false`, `adminDeleted=false`, `userDeleted=false` 등 기존 공개 조회 조건을 지킨다. 비공개/삭제 게시물의 본문·링크를 중복 안내로 노출하지 않는다. 이미 생성된 글이 나중에 비공개/삭제돼도 같은 requestKey가 새 글을 만들면 안 된다.
 6. 기존 공개 검색·일정·현장 제보 직렬화를 재사용한다. 예정 일정과 관측된 ARRIVED/GONE, 제보 시각과 발생 회차를 구분한다. 모델의 SQL이나 DB 직접 접속 기능은 추가하지 않는다.

@@ -25,8 +25,11 @@ export function publicResults(data) {
   return { today: data.today, posts, truncated: data.truncated === true || data.posts.length > 50 };
 }
 export function createApp(env, { signal, request = fetch } = {}) {
-  const url = new URL(env.APP_INTERNAL_URL || 'http://127.0.0.1:28006/api/internal/bot');
-  if (url.href !== 'http://127.0.0.1:28006/api/internal/bot') throw new BotError('app-url-invalid');
+  const port = Number(env.SITE_TUNNEL_PORT || 28006);
+  if (![28006, 28007].includes(port)) throw new BotError('app-url-invalid');
+  const expected = `http://127.0.0.1:${port}/api/internal/bot`;
+  const url = new URL(env.APP_INTERNAL_URL || expected);
+  if (url.href !== expected) throw new BotError('app-url-invalid');
   const configured = typeof env.APP_BOT_SECRET === 'string' && env.APP_BOT_SECRET.length >= 32 && !/[\r\n]/.test(env.APP_BOT_SECRET);
   const assertReady = () => { if (!configured) throw new BotError('app-not-configured'); };
   async function call(body, json = false) {

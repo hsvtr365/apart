@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEngine, validateEvent } from '../src/engine.mjs';
+import { createEngine, validateEvent, usefulSummary } from '../src/engine.mjs';
 import { authorized } from '../src/http.mjs';
 
 const photo = { mime: 'image/png', base64: Buffer.from('test image').toString('base64') };
@@ -90,7 +90,7 @@ test('opt-in own commands work; ordinary own text and bot replies cannot loop', 
 test('Kakao notices have one compact summary and link, without Markdown or presence boilerplate', async () => {
   const saved = new Map();
   const posts = Array.from({ length: 5 }, (_, i) => ({ id: `notice${i}`, title: `공지${i}`, body: '원문', category: 'NOTICE', noticeStartDate: '2026-10-01', noticeEndDate: '2026-10-31' }));
-  const engine = createEngine({ env: { ALLOWED_ROOM_IDS: 'test' },
+  const engine = createEngine({ now: () => Date.parse('2026-10-21T00:00:00Z'), env: { ALLOWED_ROOM_IDS: 'test' },
     store: { get: k => saved.get(k), put: (k,v) => saved.set(k,v), pending: () => null, operation: () => null },
     ai: { classifyNotices: async data => ({ items: data.posts.map(p => ({ id: p.id, kind: 'short' })) }), search: async () => ({ query: '', category: 'NOTICE', date: null }), answer: async data => {
       assert.equal(data.posts.length, 4);
@@ -103,4 +103,12 @@ test('Kakao notices have one compact summary and link, without Markdown or prese
   assert.equal((result.reply.match(/오후 6시부터 공급/g) ?? []).length, 4);
   assert.ok(result.reply.length < 650);
   assert.match(result.reply, /일부만 표시/);
+});
+
+test('summary redundancy guard retains new dates and omits generic photo instructions',()=>{
+ assert.equal(usefulSummary('미화관리 도급 계약서 공개','미화관리 도급 계약서 내용 공개',true),'');
+ assert.equal(usefulSummary('계약서 공개','계약서 공개합니다.',true),'');
+ assert.equal(usefulSummary('회의','자세한 사항은 사진을 참조하세요.',true),'');
+ assert.equal(usefulSummary('회의','일부 안내 내용',false),'');
+ assert.equal(usefulSummary('제10차 정기 입주자대표회의','10월 21일 18시 입주자대표회의실에서 개최',true),'10월 21일 18시 입주자대표회의실에서 개최');
 });

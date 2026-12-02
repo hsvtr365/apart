@@ -22,3 +22,12 @@ test('bot publication enforces long routine notices and preserves explicit short
  assert.equal(normalizePost({...base,noticeEndDate:'2026-10-31'}).post.noticeKind,'SHORT');
  assert.equal(normalizePost({...base,noticeEndDate:'2026-10-31',noticeKind:'ROUTINE'}).post.noticeKind,'ROUTINE');
 });
+
+test('notices do not require a model-supplied schedule type and validation names the missing field',()=>{
+ const base={title:'충전 안내',body:'사진 참고',category:'NOTICE',noticeStartDate:'2026-11-26',noticeEndDate:'2026-12-02'};
+ assert.equal(normalizePost(base).post.scheduleType,'WEEKLY');
+ assert.match(normalizePost({...base,title:''}).question,/제목/);
+ assert.match(normalizePost({...base,title:'가'.repeat(16)}).question,/15자/);
+ assert.match(normalizePost({...base,body:''}).question,/내용/);
+ assert.match(normalizePost({...base,category:'FOOD'}).question,/일회성/);
+});

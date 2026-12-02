@@ -8,3 +8,7 @@ media/
 vendor/
 node_modules/
 .DS_Store
+
+.env.prod
+
+.env.test

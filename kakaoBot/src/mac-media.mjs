@@ -70,7 +70,8 @@ export async function downloadOriginal(value, expectedSize) {
         return;
       }
       const length = Number(res.headers['content-length']);
-      const type = String(res.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+      const rawType = String(res.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+      const type = rawType === 'image/jpg' ? 'image/jpeg' : rawType;
       if (!MIME.has(type) || (res.headers['content-encoding'] && res.headers['content-encoding'] !== 'identity')
         || (res.headers['content-length'] !== undefined && length !== expectedSize)) {
         res.destroy(); finish(new MediaError('media-response-mismatch')); return;
@@ -196,6 +197,9 @@ export async function resolvePhotos(rows, { roots = kakaoMediaRoots(), download 
   for (const row of rows) {
     let a;
     try { a = JSON.parse(row.attachment); } catch { reject('media-attachment-invalid'); }
+    // KakaoTalk records some JPEG originals using the image/jpg alias.
+    // Byte signature, size and dimensions are still checked below.
+    if (a?.mt === 'image/jpg') a.mt = 'image/jpeg';
     // Verified against NTChatMessage type=2 on this Mac. Albums and other
     // attachment schemas stay blocked until separately observed and validated.
     if (row.messageType !== 2 || !a || Array.isArray(a) || !MIME.has(a.mt)

@@ -19,6 +19,14 @@ export function openStore(dir) {
   return {
     get(key) { const row = db.prepare('SELECT reply FROM replies WHERE key=?').get(key); return row ? JSON.parse(row.reply) : undefined; },
     put(key, reply) { db.prepare('INSERT OR REPLACE INTO replies VALUES (?,?,?)').run(key, JSON.stringify(reply), Date.now()); },
+    putMany(entries) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const insert=db.prepare('INSERT OR REPLACE INTO replies VALUES (?,?,?)');
+        for (const [key,value] of entries) insert.run(key,JSON.stringify(value),Date.now());
+        db.exec('COMMIT');
+      } catch(e) { db.exec('ROLLBACK'); throw e; }
+    },
     pending(userKey) { return decode(db.prepare("SELECT * FROM publications WHERE userKey=? AND status='pending' ORDER BY created LIMIT 1").get(userKey)); },
     operation(eventKey) { return decode(db.prepare('SELECT * FROM publications WHERE eventKey=?').get(eventKey)); },
     begin(op) {

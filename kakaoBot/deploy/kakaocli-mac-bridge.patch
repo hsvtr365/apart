@@ -1,3 +1,38 @@
+diff --git a/Sources/KakaoCLI/Commands/DoctorCommand.swift b/Sources/KakaoCLI/Commands/DoctorCommand.swift
+index b4c93c2..cabacfb 100644
+--- a/Sources/KakaoCLI/Commands/DoctorCommand.swift
++++ b/Sources/KakaoCLI/Commands/DoctorCommand.swift
+@@ -245,8 +245,20 @@ struct DoctorCommand: ParsableCommand {
+ 
+     // MARK: - Database checks
+ 
++    // Prefer the configured account when an older account DB remains on disk.
++    private func configuredDatabasePath() -> String? {
++        let envId = ProcessInfo.processInfo.environment["KAKAOCLI_USER_ID"].flatMap { Int($0) }
++        if let userId = envId ?? ((try? Config.load()) ?? nil)?.userId,
++           let uuid = try? DeviceInfo.platformUUID() {
++            let name = KeyDerivation.databaseName(userId: userId, uuid: uuid)
++            return ["\(DeviceInfo.containerPath)/\(name)", "\(DeviceInfo.containerPath)/\(name).db"]
++                .first(where: { FileManager.default.fileExists(atPath: $0) })
++        }
++        return DeviceInfo.discoverDatabaseFile()
++    }
++
+     private func checkDatabaseFound() -> Check {
+-        guard let path = DeviceInfo.discoverDatabaseFile() else {
++        guard let path = configuredDatabasePath() else {
+             return Check(name: "Database found",
+                          status: .fail,
+                          detail: "no encrypted DB file in \(DeviceInfo.containerPath)",
+@@ -277,7 +289,7 @@ struct DoctorCommand: ParsableCommand {
+                          detail: "could not read IOPlatformUUID: \(error)",
+                          hint: nil)
+         }
+-        guard let dbPath = DeviceInfo.discoverDatabaseFile() else {
++        guard let dbPath = configuredDatabasePath() else {
+             return Check(name: "Database decryption",
+                          status: .warn,
+                          detail: "skipped — no DB file discovered",
 diff --git a/Sources/KakaoCore/Automation/AXHelpers.swift b/Sources/KakaoCore/Automation/AXHelpers.swift
 index ad04134..1076b5e 100644
 --- a/Sources/KakaoCore/Automation/AXHelpers.swift
@@ -54,7 +89,7 @@ index ad04134..1076b5e 100644
                  usleep(20000)
                  mouseUp.post(tap: .cghidEventTap)
 diff --git a/Sources/KakaoCore/Automation/KakaoAutomator.swift b/Sources/KakaoCore/Automation/KakaoAutomator.swift
-index 5810e5a..b3a1ded 100644
+index 5810e5a..05ee9c8 100644
 --- a/Sources/KakaoCore/Automation/KakaoAutomator.swift
 +++ b/Sources/KakaoCore/Automation/KakaoAutomator.swift
 @@ -22,20 +22,33 @@ public final class KakaoAutomator {
@@ -135,45 +170,119 @@ index 5810e5a..b3a1ded 100644
              if chatWindow != nil { break }
          }
          guard let chatWindow else {
-@@ -105,10 +125,16 @@ public final class KakaoAutomator {
+@@ -105,31 +125,103 @@ public final class KakaoAutomator {
              }
          }
  
 -        // 8. Find the message input field
+-        guard let inputField = findInputField(in: chatWindow) else {
 +        try sendInWindow(chatWindow, message: message, closeAfter: false)
 +    }
 +
 +    private func sendInWindow(_ chatWindow: AXUIElement, message: String, closeAfter: Bool) throws {
-         guard let inputField = findInputField(in: chatWindow) else {
++        guard let expectedTitle = AXHelpers.title(chatWindow), !expectedTitle.isEmpty else {
              throw AutomationError.inputFieldNotFound
          }
+-
+-        // 9. Focus and type the message
++        // Raising/clicking can replace Kakao's AX elements. Do not retain the
++        // input reference obtained before those UI changes.
+         _ = AXHelpers.performAction(chatWindow, kAXRaiseAction as String)
+         Thread.sleep(forTimeInterval: 0.3)
++        var (currentWindow, inputField) = try freshInput(named: expectedTitle)
+         AXHelpers.clickElement(inputField)
+         Thread.sleep(forTimeInterval: 0.3)
++        (currentWindow, inputField) = try freshInput(named: expectedTitle)
 +        if let draft = AXHelpers.value(inputField), !draft.isEmpty {
-+            throw AutomationError.sendFailed("Target input contains an unsent draft")
++            guard ProcessInfo.processInfo.environment["KAKAOCLI_REPLACE_DRAFT"] == "1" else {
++                throw AutomationError.sendFailed("Target input contains an unsent draft")
++            }
 +        }
  
-         // 9. Focus and type the message
-         _ = AXHelpers.performAction(chatWindow, kAXRaiseAction as String)
-@@ -118,18 +144,20 @@ public final class KakaoAutomator {
- 
-         if AXHelpers.setValue(inputField, message) {
+-        if AXHelpers.setValue(inputField, message) {
++        var writeResult = AXUIElementSetAttributeValue(inputField, kAXValueAttribute as CFString, message as CFString)
++        if writeResult == .invalidUIElement {
++            // This failed before sending anything. Re-resolve only once; never
++            // repeat a send action or retry an ambiguous acknowledgement.
++            (currentWindow, inputField) = try freshInput(named: expectedTitle)
++            writeResult = AXUIElementSetAttributeValue(inputField, kAXValueAttribute as CFString, message as CFString)
++            if writeResult == .success { fputs("bridge-input-refreshed\n", stderr) }
++        }
++        if writeResult == .success {
              Thread.sleep(forTimeInterval: 0.2)
 -            AXHelpers.pressKey(keyCode: 36) // Return key
          } else {
-             _ = AXHelpers.focus(inputField)
-             Thread.sleep(forTimeInterval: 0.1)
-             AXHelpers.typeText(message)
-             Thread.sleep(forTimeInterval: 0.2)
+-            _ = AXHelpers.focus(inputField)
+-            Thread.sleep(forTimeInterval: 0.1)
+-            AXHelpers.typeText(message)
+-            Thread.sleep(forTimeInterval: 0.2)
 -            AXHelpers.pressKey(keyCode: 36) // Return key
++            var settable = DarwinBoolean(false)
++            let capability = AXUIElementIsAttributeSettable(inputField, kAXValueAttribute as CFString, &settable)
++            fputs("bridge-input-diagnostic ax=\(writeResult.rawValue) capability=\(capability.rawValue) settable=\(settable.boolValue ? 1 : 0) trusted=\(AXIsProcessTrusted() ? 1 : 0)\n", stderr)
++            // Never type multiline text as key events: newline can send each row.
++            // Paste the complete body atomically, then verify before a single send.
++            guard AXHelpers.focus(inputField) else {
++                throw AutomationError.sendFailed("Input text verification failed before Return")
++            }
++            AXHelpers.selectAll()
++            try pasteMessage(message)
          }
 +        guard AXHelpers.value(inputField) == message else {
 +            throw AutomationError.sendFailed("Input text verification failed before Return")
 +        }
-+        AXHelpers.pressKey(keyCode: 36)
++        // Use the room's send button; injected Return can leave a populated draft.
++        guard let sendButton = AXHelpers.children(currentWindow).first(where: {
++            AXHelpers.role($0) == "AXButton"
++                && (AXHelpers.title($0) == "전송" || AXHelpers.description($0) == "전송")
++        }) else { throw AutomationError.sendFailed("Could not find the send button") }
++        // AXPress may report failure even after KakaoTalk accepts it. Never retry here;
++        // the bridge verifies the exact outgoing message in the DB.
++        _ = AXHelpers.performAction(sendButton, kAXPressAction as String)
  
          // 10. Close the chat window
          Thread.sleep(forTimeInterval: 0.3)
 -        _ = AXHelpers.closeWindow(chatWindow)
 +        if closeAfter { _ = AXHelpers.closeWindow(chatWindow) }
++    }
++
++    private func freshInput(named name: String) throws -> (AXUIElement, AXUIElement) {
++        let app = try AXHelpers.appElement(bundleId: Self.bundleId)
++        let matches = AXHelpers.windows(app).filter {
++            AXHelpers.identifier($0) != "Main Window"
++                && AXHelpers.title($0)?.precomposedStringWithCanonicalMapping == name.precomposedStringWithCanonicalMapping
++        }
++        guard matches.count == 1, let window = matches.first,
++              let input = findInputField(in: window) else {
++            throw AutomationError.inputFieldNotFound
++        }
++        return (window, input)
++    }
++
++    private func pasteMessage(_ message: String) throws {
++        let board = NSPasteboard.general
++        let saved = (board.pasteboardItems ?? []).map { item in
++            item.types.compactMap { type in item.data(forType: type).map { (type, $0) } }
++        }
++        board.clearContents()
++        guard board.setString(message, forType: .string) else {
++            throw AutomationError.sendFailed("Input text verification failed before Return")
++        }
++        let changeCount = board.changeCount
++        defer {
++            // Do not overwrite a clipboard changed by the user during the paste.
++            if board.changeCount == changeCount {
++                board.clearContents()
++                let items = saved.map { values in
++                    let item = NSPasteboardItem()
++                    for (type, data) in values { item.setData(data, forType: type) }
++                    return item
++                }
++                board.writeObjects(items)
++            }
++        }
++        AXHelpers.pressKey(keyCode: 9, flags: .maskCommand) // Cmd+V, never Return
++        Thread.sleep(forTimeInterval: 0.5)
      }
  
      /// Find the message input AXTextArea in a chat window.

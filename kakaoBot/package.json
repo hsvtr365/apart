@@ -2,13 +2,22 @@
   "name": "village20-kakao-bot",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.22.0" },
+  "engines": {
+    "node": ">=22.22.0"
+  },
   "scripts": {
     "start": "node --env-file=.env.mac src/mac-bridge.mjs",
     "test": "node --test tests/*.test.mjs",
     "check:ai": "node --env-file=.env.mac scripts/check-ai.mjs",
     "status": "node --env-file=.env.mac scripts/status.mjs",
     "bridge:mac": "node --env-file=.env.mac src/mac-bridge.mjs",
-    "bridge:check": "node --env-file=.env.mac src/mac-bridge.mjs --check"
+    "bridge:check": "node --env-file=.env.mac src/mac-bridge.mjs --check",
+    "check:welcome": "node --env-file=.env.mac scripts/check-welcome.mjs",
+    "start:prod": "node scripts/run-profile.mjs prod",
+    "start:test": "node scripts/run-profile.mjs test",
+    "service:prod:prepare": "node scripts/profile-service.mjs prod prepare",
+    "service:prod:start": "node scripts/profile-service.mjs prod start",
+    "service:prod:stop": "node scripts/profile-service.mjs prod stop",
+    "service:prod:status": "node scripts/profile-service.mjs prod status"
   }
 }
