@@ -133,6 +133,7 @@ export function VillageApp({
             <h1 className="mr-auto font-bold text-lg">
               <Link href="/">햇빛마을20단지</Link>
             </h1>
+            <Link className="icon-btn text-brand" href="/play/fortune">동네 운세</Link>
             <NewsRefreshButton />
             <OpenChatLink />
           </div>

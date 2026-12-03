@@ -3,6 +3,10 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 test -f front/.env || { echo "front/.env is required" >&2; exit 1; }
 command -v pm2 >/dev/null
+if [ ! -x front/fortune/.venv/bin/python ]; then
+  python3 -m venv front/fortune/.venv
+fi
+front/fortune/.venv/bin/python -m pip install --disable-pip-version-check -q -r front/fortune/requirements.txt
 LOCK_HASH=$(sha256sum front/package-lock.json | cut -d ' ' -f1)
 INSTALLED_HASH_FILE=front/node_modules/.package-lock.sha256
 if [ ! -d front/node_modules ] || [ ! -f "$INSTALLED_HASH_FILE" ] || [ "$(cat "$INSTALLED_HASH_FILE")" != "$LOCK_HASH" ]; then

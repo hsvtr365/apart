@@ -1,0 +1,66 @@
+.fortune {
+  height: 100dvh;
+  overflow: auto;
+  width: min(100%, 42rem);
+  margin: auto;
+  padding: clamp(1rem, 5vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  color: var(--color-ink, inherit);
+}
+.fortune h1 {
+  font-size: 1.8rem;
+  font-weight: 750;
+}
+.fortune article,
+.fortune fieldset {
+  padding: 1.3rem;
+  border: 1px solid #ccd9d1;
+  border-radius: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+.fortune form,
+.fortune label {
+  display: grid;
+  gap: 0.5rem;
+}
+.fortune form {
+  gap: 1rem;
+}
+.fortune input,
+.fortune select,
+.fortune textarea,
+.fortune button,
+.fortune .choice {
+  padding: 0.7rem;
+  border: 1px solid #aabbb1;
+  border-radius: 0.65rem;
+  min-height: 44px;
+}
+.fortune button,
+.fortune .choice {
+  text-align: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fortune .primary {
+  background: #195743;
+  color: white;
+}
+.fortune small {
+  color: #52675c;
+}
+.fortune .choices {
+  display: grid;
+  gap: 0.65rem;
+}
+.fortune label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+.fortune details {
+  padding-bottom: 2rem;
+}
