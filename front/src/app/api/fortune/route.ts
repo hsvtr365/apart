@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
-import { existsSync } from "node:fs";
 import { z } from "zod";
 
 const birth = z.object({
@@ -47,14 +46,9 @@ export async function POST(req: Request) {
   if (active >= 4) return reply(null, 429);
   active++;
   try {
-    const local = path.resolve("fortune/.venv/bin/python");
     const child = spawn(
       process.env.FORTUNE_PYTHON ||
-        (existsSync(local)
-          ? local
-          : process.platform === "win32"
-            ? "python"
-            : "python3"),
+        (process.platform === "win32" ? "python" : "python3"),
       ["-B", path.resolve("fortune/readings.py")],
       {
         stdio: ["pipe", "pipe", "ignore"],
