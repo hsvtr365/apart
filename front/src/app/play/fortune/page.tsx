@@ -33,10 +33,13 @@ function koreaNow() {
 export default function Fortune() {
   const [form, setForm] = useState(empty),
     [screen, setScreen] = useState(""),
-    [lines, setLines] = useState<string[]>([]),
+    [result, setResult] = useState<{ screen: string; lines: string[] } | null>(
+      null,
+    ),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  const resultId = useRef(0);
   function move(next: string) {
     history.pushState(null, "", next ? "#" + next : location.pathname);
     setScreen(next);
@@ -47,7 +50,16 @@ export default function Fortune() {
       pending.current?.abort();
       setBusy(false);
       setError("");
-      setScreen(location.hash.slice(1));
+      const next = location.hash.slice(1);
+      setScreen(next);
+      if (!next) {
+        setForm(empty);
+        setResult(null);
+      } else if (next.split("/")[0] === "question") {
+        setForm((prev) =>
+          prev.moment ? prev : { ...prev, moment: koreaNow() },
+        );
+      }
     }
     function restored(e: PageTransitionEvent) {
       if (e.persisted) location.reload();
@@ -61,10 +73,11 @@ export default function Fortune() {
       window.removeEventListener("pageshow", restored);
     };
   }, []);
-  const [key, stage] = screen.split("/");
+  const [key] = screen.split("/");
+  const lines = result?.screen === screen ? result.lines : null;
   const mode = Object.hasOwn(titles, key) ? (key as Mode) : null;
   function enter(m: Mode, clear = false) {
-    setLines([]);
+    setResult(null);
     setForm((prev) => ({
       ...(clear ? empty : prev),
       moment: (!clear && prev.moment) || koreaNow(),
@@ -105,8 +118,9 @@ export default function Fortune() {
         );
       const data = await res.json();
       if (!controller.signal.aborted) {
-        setLines(data.lines);
-        move(mode + "/result");
+        const next = mode + "/result/" + ++resultId.current;
+        setResult({ screen: next, lines: data.lines });
+        move(next);
       }
     } catch (e) {
       if (!controller.signal.aborted)
@@ -116,6 +130,7 @@ export default function Fortune() {
     }
   }
   function field(k: keyof typeof empty, value: string | boolean) {
+    setResult(null);
     setForm((prev) => ({ ...prev, [k]: value }));
   }
   return (
@@ -137,11 +152,18 @@ export default function Fortune() {
         </>
       ) : (
         <>
-          <button disabled={busy} onClick={() => move("")}>
+          <button
+            disabled={busy}
+            onClick={() => {
+              setForm(empty);
+              setResult(null);
+              move("");
+            }}
+          >
             운세 메뉴
           </button>
           <h1>{titles[mode]}</h1>
-          {stage === "result" && lines.length > 0 ? (
+          {lines && lines.length > 0 ? (
             <>
               <article aria-live="polite">
                 <h2 className="text-xl font-bold">{lines[0]}</h2>
