@@ -1,66 +1,32 @@
-.fortune {
-  height: 100dvh;
-  overflow: auto;
-  width: min(100%, 42rem);
-  margin: auto;
-  padding: clamp(1rem, 5vw, 2.5rem);
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 1rem;
-  color: var(--color-ink, inherit);
-}
-.fortune h1 {
-  font-size: 1.8rem;
-  font-weight: 750;
-}
-.fortune article,
-.fortune fieldset {
-  padding: 1.3rem;
-  border: 1px solid #ccd9d1;
-  border-radius: 1rem;
-  display: grid;
-  gap: 1rem;
-}
-.fortune form,
-.fortune label {
-  display: grid;
-  gap: 0.5rem;
-}
-.fortune form {
-  gap: 1rem;
-}
-.fortune input,
-.fortune select,
-.fortune textarea,
-.fortune button,
-.fortune .choice {
-  padding: 0.7rem;
-  border: 1px solid #aabbb1;
-  border-radius: 0.65rem;
-  min-height: 44px;
-}
-.fortune button,
-.fortune .choice {
-  text-align: center;
-  font-weight: 600;
-  cursor: pointer;
-}
-.fortune .primary {
-  background: #195743;
-  color: white;
-}
-.fortune small {
-  color: #52675c;
-}
-.fortune .choices {
-  display: grid;
-  gap: 0.65rem;
-}
-.fortune label:has(input[type="checkbox"]) {
-  display: flex;
-  align-items: center;
-}
-.fortune details {
-  padding-bottom: 2rem;
-}
+.fortune {height:100dvh;overflow:auto;width:100%;margin:auto;padding:24px max(22px,calc((100% - 620px)/2)) 56px;display:flex;flex-direction:column;gap:16px;background:#f8f8f2;color:#20392d;font-family:inherit}
+.fortune a{text-decoration:none}
+.fortune button{cursor:pointer}
+.fortune :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #bb8654;outline-offset:3px}
+.fortune-back{display:inline-flex;align-items:center;align-self:flex-start;gap:8px;min-height:44px;color:#51665a;font-size:14px;font-weight:650}
+.fortune-back-button{background:none;border:0;padding:0}
+.fortune-intro{padding:24px 0 10px}
+.fortune-eyebrow,.result-eyebrow{display:flex;align-items:center;gap:7px;color:#6c826e;font-size:12px;font-weight:750;letter-spacing:.04em}
+.fortune-intro h1{margin:18px 0 10px;font-size:clamp(30px,7vw,40px);font-weight:750;line-height:1.27;letter-spacing:-.055em}
+.fortune-intro h1 span{color:#d68c67}
+.fortune-intro p,.fortune-form-header p{color:#7b8b7e;font-size:14px}
+.fortune-hero{position:relative;min-height:208px;overflow:hidden;display:flex;align-items:stretch;justify-content:space-between;padding:25px;border-radius:23px;background:#244f3d;color:#f9f5e7;box-shadow:0 14px 28px #1f493e20}
+.hero-copy{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:10px;font-size:13px;line-height:1.6;color:#d1e0d1}
+.hero-copy strong{color:#fffdf4;font-size:23px;letter-spacing:-.04em}
+.hero-kicker{font-size:10px;letter-spacing:.14em;color:#bcd1b8;font-weight:700}
+.hero-cta{display:inline-flex;align-items:center;gap:9px;margin-top:7px;color:#fff;font-weight:700}
+.hero-illustration{position:absolute;right:-8px;top:13px;width:176px;height:176px;border-radius:50%;display:grid;place-items:center;background:#d5e5cb19;color:#f2e4ba}
+.hero-orbit{position:absolute;inset:15px;border:1px solid #e6efd52f;border-radius:50%}.orbit-two{inset:31px}.hero-sparkle{position:absolute;top:40px;right:37px}
+.fortune-section-heading{display:flex;align-items:baseline;justify-content:space-between;margin:17px 0 0;gap:10px}.fortune-section-heading h2{font-size:19px;font-weight:750;letter-spacing:-.04em}.fortune-section-heading span{font-size:12px;color:#8b9a8e}
+.fortune .choices{display:grid;gap:9px}
+.fortune-menu-card{width:100%;display:flex;align-items:center;text-align:left;gap:14px;padding:15px;border:1px solid #e9ece4;border-radius:17px;background:#fff;min-height:78px;box-shadow:0 4px 12px #37544608;transition:transform .18s,box-shadow .18s}
+.fortune-menu-card:active,.fortune-hero:active{transform:scale(.985)}
+.fortune-menu-icon{width:48px;height:48px;flex:none;border-radius:15px;display:grid;place-items:center}.sun{background:#fbefdc;color:#bb8341}.rose{background:#f9eae6;color:#bb796e}.lavender{background:#edecf6;color:#7774a5}
+.fortune-menu-copy{display:grid;gap:5px;flex:1}.fortune-menu-copy strong{font-size:15px;color:#284336}.fortune-menu-copy small{font-size:12px;color:#849187}.fortune-arrow{color:#a1b0a3}
+.fortune-privacy{display:flex;align-items:center;justify-content:center;gap:6px;color:#87968a;font-size:12px;margin:4px 0 0}
+.fortune-form-header{display:grid;gap:10px;padding:24px 0 8px}.fortune-form-header h1{font-size:28px;line-height:1.3;font-weight:750;letter-spacing:-.045em}
+.fortune form,.fortune label{display:grid;gap:8px}.fortune form{gap:15px}.fortune fieldset{padding:22px;border:1px solid #e8ede5;border-radius:20px;background:#fff;display:grid;gap:19px}.fortune label{font-size:14px;font-weight:700;color:#395245}
+.fortune :is(input:not([type=checkbox]),select,textarea){width:100%;min-height:48px;padding:10px 12px;border:1px solid #dce5db;border-radius:10px;background:#f9fbf8;color:#20392d;font-size:16px}.fortune textarea{min-height:120px;resize:vertical}.fortune label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px}.fortune input[type=checkbox]{width:20px;height:20px;accent-color:#245640}
+.fortune form small{display:flex;gap:7px;align-items:flex-start;color:#788c7e;font-size:12px;line-height:1.6}.fortune form small svg{flex:none;margin-top:2px}.fortune .primary,.fortune-action{min-height:50px;border:0;border-radius:12px;font-weight:700}.fortune form .primary{background:#285a43;color:#fff}.fortune-action{display:flex;align-items:center;justify-content:center;gap:9px;background:#fff;border:1px solid #e0e9df;color:#355345;padding:12px;text-align:center}
+.fortune-result{position:relative;display:grid;gap:18px;padding:28px;border-radius:22px;background:#eaf1e6;border:1px solid #dbe8d8;line-height:1.7}.fortune-result h2,.fortune-result h1{font-size:27px;line-height:1.35;letter-spacing:-.045em;font-weight:750}.fortune-result p{color:#586e5e}.fortune-daily-card{min-height:280px;align-content:center}.fortune-daily-card>svg{color:#b88d55}.fortune details{padding:10px 0 30px;color:#728477;font-size:13px;line-height:1.7}.fortune summary{cursor:pointer;min-height:44px}
+@media (max-width:360px){.hero-illustration{right:-50px;opacity:.7}.fortune-hero{padding:22px}.fortune-section-heading span{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.fortune *{transition:none!important}}

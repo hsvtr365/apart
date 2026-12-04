@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
+import { Share2 } from "lucide-react";
 export function Share({ personal = false }: { personal?: boolean }) {
   const [note, setNote] = useState("");
   return (
     <>
       <button
+        className="fortune-action"
         type="button"
         onClick={async () => {
           const url = personal
@@ -22,7 +24,7 @@ export function Share({ personal = false }: { personal?: boolean }) {
           }
         }}
       >
-        {personal ? "운세 메뉴 공유" : "카드 공유"}
+        <Share2 size={18} aria-hidden="true" /> {personal ? "운세 메뉴 공유" : "카드 공유"}
       </button>
       <span role="status">{note}</span>
     </>

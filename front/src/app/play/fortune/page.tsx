@@ -2,12 +2,14 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Share } from "./share";
+import { ArrowLeft, ArrowRight, Sun, MoonStar, MessageCircleHeart, Compass, Pencil, UserPlus, Sparkles, LockKeyhole } from "lucide-react";
 const titles = {
   daily: "나의 오늘 운세",
   question: "오늘의 고민점",
   life: "나의 평생 운세",
 };
 type Mode = keyof typeof titles;
+const details = { daily: { icon: Sun, desc: "생년월일로 만나는 오늘의 흐름", tone: "sun" }, question: { icon: MessageCircleHeart, desc: "마음에 걸리는 질문 하나", tone: "rose" }, life: { icon: Compass, desc: "나의 기질과 앞으로의 시간", tone: "lavender" } };
 const empty = {
   birth: "",
   calendar: "solar",
@@ -135,20 +137,25 @@ export default function Fortune() {
   }
   return (
     <main className="fortune">
-      <Link href="/">← 마을 홈</Link>
+      <Link href="/" className="fortune-back"><ArrowLeft size={18} aria-hidden="true" /> 마을 홈</Link>
       {!mode ? (
         <>
-          <h1>동네 운세</h1>
+          <header className="fortune-intro"><span className="fortune-eyebrow"><Sparkles size={15} aria-hidden="true" /> 햇빛마을의 작은 운세</span><h1>오늘의 마음에<br />작은 쉼표 하나<span>.</span></h1><p>궁금한 하루, 가볍게 펼쳐보세요.</p></header>
+          <Link className="fortune-hero" href="/play/fortune/today">
+            <span className="hero-copy"><span className="hero-kicker">FOR OUR NEIGHBORHOOD</span><strong>오늘의 동네 운세</strong><span>우리 동네에 찾아온<br />오늘의 이야기를 열어보세요.</span><span className="hero-cta">오늘의 카드 열기 <ArrowRight size={17} aria-hidden="true" /></span></span>
+            <span className="hero-illustration" aria-hidden="true"><span className="hero-orbit orbit-one"/><span className="hero-orbit orbit-two"/><MoonStar size={48} strokeWidth={1.2}/><Sparkles className="hero-sparkle" size={19}/></span>
+          </Link>
+          <div className="fortune-section-heading"><h2>나를 위한 운세</h2><span>로그인 없이 바로 보기</span></div>
           <div className="choices">
-            <Link className="choice primary" href="/play/fortune/today">
-              오늘의 동네 운세
-            </Link>
-            {(Object.keys(titles) as Mode[]).map((m) => (
-              <button key={m} onClick={() => enter(m)}>
-                {titles[m]}
+            {(Object.keys(titles) as Mode[]).map((m) => { const item = details[m]; const ModeIcon = item.icon; return (
+              <button className="fortune-menu-card" key={m} onClick={() => enter(m)}>
+                <span className={"fortune-menu-icon " + item.tone}><ModeIcon size={23} strokeWidth={1.6} aria-hidden="true" /></span>
+                <span className="fortune-menu-copy"><strong>{titles[m]}</strong><small>{item.desc}</small></span>
+                <ArrowRight className="fortune-arrow" size={19} aria-hidden="true" />
               </button>
-            ))}
+            ); })}
           </div>
+          <p className="fortune-privacy"><LockKeyhole size={15} aria-hidden="true" /> 입력한 정보는 저장하지 않아요</p>
         </>
       ) : (
         <>
@@ -159,26 +166,28 @@ export default function Fortune() {
               setResult(null);
               move("");
             }}
+            className="fortune-back fortune-back-button"
           >
-            운세 메뉴
+            <ArrowLeft size={18} aria-hidden="true" /> 운세 메뉴
           </button>
-          <h1>{titles[mode]}</h1>
+          <header className="fortune-form-header"><span className={"fortune-menu-icon " + details[mode].tone}>{mode === "daily" ? <Sun aria-hidden="true" /> : mode === "life" ? <Compass aria-hidden="true" /> : <MessageCircleHeart aria-hidden="true" />}</span><h1>{titles[mode]}</h1><p>{details[mode].desc}</p></header>
           {lines && lines.length > 0 ? (
             <>
-              <article aria-live="polite">
+              <article className="fortune-result" aria-live="polite"><span className="result-eyebrow"><Sparkles size={15} aria-hidden="true" /> 당신을 위한 이야기</span>
                 <h2 className="text-xl font-bold">{lines[0]}</h2>
                 {mode === "question" && <p>{form.question}</p>}
                 {lines.slice(1).map((v, i) => (
                   <p key={i}>{v}</p>
                 ))}
               </article>
-              <button onClick={() => move(mode)}>입력 수정</button>
-              <button onClick={() => enter(mode, true)}>다른 사람 보기</button>
+              <button className="fortune-action" onClick={() => move(mode)}><Pencil size={18} aria-hidden="true" /> 입력 수정</button>
+              <button className="fortune-action" onClick={() => enter(mode, true)}><UserPlus size={18} aria-hidden="true" /> {mode === "question" ? "새로운 고민 보기" : "다른 사람 보기"}</button>
               {mode !== "question" && (
                 <button
+                  className="fortune-action"
                   onClick={() => enter(mode === "daily" ? "life" : "daily")}
                 >
-                  이 입력으로 {mode === "daily" ? "평생" : "오늘"} 운세 보기
+                  <Sparkles size={18} aria-hidden="true" /> 이 입력으로 {mode === "daily" ? "평생" : "오늘"} 운세 보기
                 </button>
               )}
               <Share personal />
@@ -277,7 +286,7 @@ export default function Fortune() {
                 )}
               </fieldset>
               <small>
-                입력은 저장하지 않아요. 운세를 나가거나 새로고침하면 지워져요.
+                <LockKeyhole size={15} aria-hidden="true" /> 입력은 저장하지 않아요. 운세를 나가거나 새로고침하면 지워져요.
               </small>
               {error && <p role="alert">{error}</p>}
               <button className="primary" disabled={busy}>
